@@ -4,6 +4,11 @@ import net.finnigan.tommemod.TommeMod;
 import net.finnigan.tommemod.block.ModBlocks;
 import net.finnigan.tommemod.config.ModConfig;
 import net.finnigan.tommemod.village.VillageManager;
+import net.finnigan.tommemod.village.VillageMorale;
+import net.finnigan.tommemod.village.VillageWalls;
+import net.minecraft.core.SectionPos;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.finnigan.tommemod.village.blueprint.Blueprint;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -58,6 +63,10 @@ import java.util.UUID;
  * Bank's vault and pays it in. Without a Bank, everything goes into the Farmer's own inventory as
  * before, and what doesn't fit is dropped for the village to pick up.
  *
+ * <p>Once the village's walls close a loop, a Farmer looks after every field inside them, not just
+ * the ones near its composter. Farm Plot soil that has gone back to dirt - trampled, or built over
+ * and cleared again - is hoed back into farmland.
+ *
  * <p>Driven from outside the villager's brain, by setting its walk target, so it sits alongside the
  * vanilla farmer behaviours instead of replacing them.
  */
@@ -79,6 +88,8 @@ public final class FarmerWorkHandler {
 
     private static final class FarmerState {
         List<BlockPos> farmland = List.of();
+        /** Farm Plot soil: farmland by design, so hoed again if it has gone back to dirt. */
+        java.util.Set<BlockPos> plotSoil = java.util.Set.of();
         long scannedAt = Long.MIN_VALUE;
         @Nullable
         BlockPos target;
@@ -90,6 +101,11 @@ public final class FarmerWorkHandler {
     private static final Map<UUID, FarmerState> STATES = new HashMap<>();
     /** Which Farmer is on its way to which crop, so two never walk to the same one. */
     private static final Map<BlockPos, UUID> CLAIMS = new HashMap<>();
+    /** Farmland inside each walled village, shared by its Farmers: (game time scanned, positions). */
+    private static final Map<UUID, Map.Entry<Long, List<BlockPos>>> WALLED_FARMLAND = new HashMap<>();
+    private static final int WALLED_RESCAN_TICKS = 600;
+    private static final int WALLED_BELOW = 16;
+    private static final int WALLED_ABOVE = 32;
 
     private FarmerWorkHandler() {
     }
@@ -116,6 +132,7 @@ public final class FarmerWorkHandler {
     public static void onServerStopped(ServerStoppedEvent event) {
         STATES.clear();
         CLAIMS.clear();
+        WALLED_FARMLAND.clear();
     }
 
     private static boolean isFarmer(Villager v) {
@@ -132,6 +149,13 @@ public final class FarmerWorkHandler {
 
         if (brain.isActive(Activity.WORK)) {
             state.deliveryTicks = 0;
+            if (VillageMorale.isSkippingWork(v)) {
+                dropTarget(v, state);
+                return;
+            }
+            // A Farmer in poor spirits gets less done in the same day.
+            UUID village = VillageManager.get(level).resolveVillage(level, v.blockPosition()).orElse(null);
+            if (level.getRandom().nextDouble() > VillageMorale.workFactor(level, village)) return;
             work(level, v, state);
         } else {
             dropTarget(v, state);
@@ -146,17 +170,18 @@ public final class FarmerWorkHandler {
         sweepUpDrops(level, v);
 
         if (now - state.scannedAt >= RESCAN_TICKS) {
-            state.farmland = scanFarmland(level, v);
+            state.plotSoil = new java.util.HashSet<>();
+            state.farmland = scanFarmland(level, v, state.plotSoil);
             state.scannedAt = now;
             state.skipUntil.values().removeIf(until -> until <= now);
         }
 
         if (state.target != null) {
             BlockPos crop = state.target;
-            if (!isWorkable(level, v, crop)) {
+            if (!isWorkable(level, v, crop, state)) {
                 dropTarget(v, state);
             } else if (v.distanceToSqr(crop.getX() + 0.5, crop.getY(), crop.getZ() + 0.5) <= REACH_SQR) {
-                workCrop(level, v, crop);
+                workCrop(level, v, crop, state);
                 dropTarget(v, state);
             } else if ((state.targetTicks += INTERVAL) > GIVE_UP_TICKS) {
                 // Can't get there - try the rest of the field and come back to this one later.
@@ -200,7 +225,7 @@ public final class FarmerWorkHandler {
             double d = v.distanceToSqr(crop.getX() + 0.5, crop.getY(), crop.getZ() + 0.5);
             // Ripe crops first; bare farmland only when there is nothing to harvest nearer than it.
             if (isRipe(level.getBlockState(crop))) d *= 0.25;
-            if (d < bestDist && isWorkable(level, v, crop)) {
+            if (d < bestDist && isWorkable(level, v, crop, state)) {
                 bestDist = d;
                 best = crop;
             }
@@ -212,15 +237,32 @@ public final class FarmerWorkHandler {
         return state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
     }
 
-    /** A ripe crop to harvest, or bare farmland the Farmer has something to plant in. */
-    private static boolean isWorkable(ServerLevel level, Villager v, BlockPos crop) {
-        if (!level.isLoaded(crop) || !level.getBlockState(crop.below()).is(Blocks.FARMLAND)) return false;
+    /** A ripe crop to harvest, bare farmland the Farmer has something to plant in, or plot soil to hoe. */
+    private static boolean isWorkable(ServerLevel level, Villager v, BlockPos crop, FarmerState farmer) {
+        if (!level.isLoaded(crop)) return false;
+        if (needsTilling(level, crop, farmer)) return true;
+        if (!level.getBlockState(crop.below()).is(Blocks.FARMLAND)) return false;
         BlockState state = level.getBlockState(crop);
         if (isRipe(state)) return true;
         return state.isAir() && seedToPlant(v) != null;
     }
 
-    private static void workCrop(ServerLevel level, Villager v, BlockPos crop) {
+    /** Plot soil gone back to dirt, with nothing on it that hoeing would have to break. */
+    private static boolean needsTilling(ServerLevel level, BlockPos crop, FarmerState farmer) {
+        BlockPos soil = crop.below();
+        if (!farmer.plotSoil.contains(soil)) return false;
+        BlockState ground = level.getBlockState(soil);
+        if (!(ground.is(Blocks.DIRT) || ground.is(Blocks.GRASS_BLOCK) || ground.is(Blocks.DIRT_PATH) || ground.is(Blocks.COARSE_DIRT))) return false;
+        BlockState above = level.getBlockState(crop);
+        return above.isAir() || (above.canBeReplaced() && above.getFluidState().isEmpty());
+    }
+
+    private static void workCrop(ServerLevel level, Villager v, BlockPos crop, FarmerState farmer) {
+        if (needsTilling(level, crop, farmer)) {
+            if (!level.getBlockState(crop).isAir()) level.destroyBlock(crop, false, v);
+            level.setBlockAndUpdate(crop.below(), Blocks.FARMLAND.defaultBlockState());
+            level.playSound(null, crop.below(), SoundEvents.HOE_TILL, SoundSource.BLOCKS, 1.0F, 1.0F);
+        }
         BlockState state = level.getBlockState(crop);
         List<ItemStack> drops = new ArrayList<>();
         Item seed;
@@ -324,7 +366,7 @@ public final class FarmerWorkHandler {
         return item == Items.WHEAT_SEEDS || item == Items.BEETROOT_SEEDS;
     }
 
-    private static List<BlockPos> scanFarmland(ServerLevel level, Villager v) {
+    private static List<BlockPos> scanFarmland(ServerLevel level, Villager v, java.util.Set<BlockPos> plotSoil) {
         List<BlockPos> out = new ArrayList<>();
         java.util.Set<BlockPos> seen = new java.util.HashSet<>();
         BlockPos centre = v.getBrain().getMemory(MemoryModuleType.JOB_SITE)
@@ -345,9 +387,61 @@ public final class FarmerWorkHandler {
             if (bp == null) continue;
             for (Blueprint.Cell c : bp.cells(plot.rotation)) {
                 BlockPos p = plot.origin.offset(c.pos());
-                if (c.state().is(Blocks.FARMLAND) && level.getBlockState(p).is(Blocks.FARMLAND) && seen.add(p)) out.add(p);
+                if (!c.state().is(Blocks.FARMLAND)) continue;
+                plotSoil.add(p);
+                if (seen.add(p)) out.add(p);
             }
         }
+
+        // Inside the walls, every field is the Farmers' to look after.
+        UUID village = VillageManager.get(level).resolveVillage(level, v.blockPosition()).orElse(null);
+        if (village != null) {
+            for (BlockPos p : walledFarmland(level, village)) {
+                if (seen.add(p)) out.add(p);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Every block of farmland inside the village's walls, if it has a closed loop of them. Shared by
+     * its Farmers and rescanned now and then. Chunk sections with no farmland in them are skipped
+     * whole, which is what makes sweeping the whole village affordable.
+     */
+    private static List<BlockPos> walledFarmland(ServerLevel level, UUID village) {
+        VillageWalls walls = VillageManager.get(level).getWalls(village);
+        if (walls == null || walls.isEmpty()) return List.of();
+        long now = level.getGameTime();
+        Map.Entry<Long, List<BlockPos>> cached = WALLED_FARMLAND.get(village);
+        if (cached != null && now - cached.getKey() < WALLED_RESCAN_TICKS) return cached.getValue();
+
+        List<BlockPos> out = new ArrayList<>();
+        int minY = Math.max(level.getMinBuildHeight(), walls.y() - WALLED_BELOW);
+        int maxY = Math.min(level.getMaxBuildHeight() - 1, walls.y() + WALLED_ABOVE);
+        for (int cx = walls.minX() >> 4; cx <= walls.maxX() >> 4; cx++) {
+            for (int cz = walls.minZ() >> 4; cz <= walls.maxZ() >> 4; cz++) {
+                if (!level.hasChunk(cx, cz)) continue;
+                LevelChunk chunk = level.getChunk(cx, cz);
+                LevelChunkSection[] sections = chunk.getSections();
+                for (int i = 0; i < sections.length; i++) {
+                    LevelChunkSection section = sections[i];
+                    if (section.hasOnlyAir() || !section.getStates().maybeHas(st -> st.is(Blocks.FARMLAND))) continue;
+                    int baseY = SectionPos.sectionToBlockCoord(chunk.getSectionYFromSectionIndex(i));
+                    if (baseY + 15 < minY || baseY > maxY) continue;
+                    for (int y = 0; y < 16; y++) {
+                        for (int z = 0; z < 16; z++) {
+                            for (int x = 0; x < 16; x++) {
+                                if (!section.getBlockState(x, y, z).is(Blocks.FARMLAND)) continue;
+                                int wx = (cx << 4) + x;
+                                int wz = (cz << 4) + z;
+                                if (walls.contains(wx, wz)) out.add(new BlockPos(wx, baseY + y, wz));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        WALLED_FARMLAND.put(village, Map.entry(now, out));
         return out;
     }
 

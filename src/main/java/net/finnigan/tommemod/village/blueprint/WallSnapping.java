@@ -34,16 +34,16 @@ public final class WallSnapping {
     public record Piece(Blueprint blueprint, Rotation rotation, BlockPos origin) {
     }
 
-    /** A port where it sits in the world. Only x and z mean anything. */
-    public record WorldPort(BlockPos pos, Direction facing, Direction outside) {
+    /** A port where it sits in the world, and the piece it belongs to. Only x and z of the position mean anything. */
+    public record WorldPort(BlockPos pos, Direction facing, Direction outside, Piece piece) {
         /** The cell a joining piece's port has to sit on. */
         public BlockPos joint() {
             return pos.relative(facing);
         }
     }
 
-    /** Where a piece goes to join a port, and its own ports once there. */
-    public record Snap(Rotation rotation, BlockPos origin, List<WorldPort> ports) {
+    /** Where a piece goes to join a port, its own ports once there, and the port it joined. */
+    public record Snap(Rotation rotation, BlockPos origin, List<WorldPort> ports, WorldPort joined) {
     }
 
     private WallSnapping() {
@@ -51,9 +51,10 @@ public final class WallSnapping {
 
     public static List<WorldPort> ports(Blueprint bp, Rotation rotation, BlockPos origin) {
         List<WorldPort> out = new ArrayList<>();
+        Piece piece = new Piece(bp, rotation, origin);
         for (Blueprint.Port p : bp.ports(rotation)) {
             out.add(new WorldPort(new BlockPos(origin.getX() + p.pos().getX(), origin.getY(), origin.getZ() + p.pos().getZ()),
-                    p.facing(), p.outside()));
+                    p.facing(), p.outside(), piece));
         }
         return out;
     }
@@ -83,7 +84,7 @@ public final class WallSnapping {
                 if (p.facing() != to.facing().getOpposite() || p.outside() != to.outside()) continue;
                 BlockPos joint = to.joint();
                 BlockPos origin = new BlockPos(joint.getX() - p.pos().getX(), to.pos().getY(), joint.getZ() - p.pos().getZ());
-                return new Snap(rotation, origin, ports(bp, rotation, origin));
+                return new Snap(rotation, origin, ports(bp, rotation, origin), to);
             }
         }
         return null;
@@ -119,22 +120,33 @@ public final class WallSnapping {
     }
 
     /**
-     * The height for a piece joining a neighbour whose floor is at {@code neighbourY}: as close to the
-     * ground as it can get without stepping more than one block from the neighbour, so a wall over
-     * bumpy land stays level and builders fill under it instead. Two things let it step further:
-     * a dip too deep to fill ({@code maxGap}) sends it down, and a slope that would bury it more than
-     * {@link #MAX_CUT} blocks into the hill sends it up. Big steps are then bridged by
-     * {@link #connectors}.
+     * The height for a piece joining {@code neighbour}: as close to the ground as it can get without
+     * stepping more than one block from the neighbour, so a wall over bumpy land stays level and
+     * builders fill under it instead. A slope that would bury it more than {@link #MAX_CUT} blocks
+     * into the hill steps it up further - but never past what {@link #connectors} can bridge with
+     * stairs ({@link #maxStep}). Only a dip too deep to fill ({@code maxGap}) can force a bigger step.
      */
-    public static int fitY(Level level, Blueprint bp, Rotation rotation, BlockPos origin, int neighbourY, int maxGap) {
+    public static int fitY(Level level, Blueprint bp, Rotation rotation, BlockPos origin, Piece neighbour, int maxGap) {
+        int neighbourY = neighbour.origin().getY();
         List<Integer> heights = groundHeights(level, bp, rotation, origin, neighbourY);
         if (heights.isEmpty()) return neighbourY;
         int ground = heights.get(heights.size() / 2);
         int lowest = heights.get(0);
+        int step = maxStep(bp, neighbour.blueprint());
         int y = Math.max(neighbourY - 1, Math.min(neighbourY + 1, ground));
+        if (ground - y > MAX_CUT) y = Math.max(y, Math.min(ground - MAX_CUT, neighbourY + step));
         if (y - lowest > maxGap) y = lowest + maxGap;
-        if (ground - y > MAX_CUT) y = ground - MAX_CUT;
         return y;
+    }
+
+    /**
+     * The biggest height difference two joined pieces can have and still be walked between. Up to
+     * three blocks wherever a straight wall is involved, since a ramp fits along one; between two
+     * curved pieces, or at a gatehouse, a single block.
+     */
+    public static int maxStep(Blueprint a, Blueprint b) {
+        if (a.walkway() < 0 || b.walkway() < 0) return 1;
+        return a.runs() || b.runs() ? MAX_RAMP : 1;
     }
 
     /** Most a piece may sit below the ground under it before it steps up instead. */
@@ -181,6 +193,9 @@ public final class WallSnapping {
                 } else {
                     rampUp(out, lowPort, lowWalk, 1);
                 }
+                int lowFloor = Math.min(origin.getY(), other.origin().getY());
+                int floorStep = Math.abs(other.origin().getY() - origin.getY());
+                if (floorStep > 0 && floorStep <= MAX_RAMP) groundSteps(out, highPort, lowFloor, floorStep);
             }
         }
         return out;
@@ -207,17 +222,35 @@ public final class WallSnapping {
         }
     }
 
-    /** Steps cut down into the higher walkway's first {@code d} blocks, falling towards the joint. */
+    /**
+     * Steps cut down into the higher walkway's first {@code d} blocks, falling towards the joint. Only
+     * through the middle of the wall, which is solid all the way down: the inner row is just a ledge
+     * over the passage at ground level, and stairs cut into it would hang in that passage.
+     */
     private static void cutDown(List<BlueprintPlanner.Placement> out, WorldPort port, int lowWalk, int d) {
         Direction away = port.facing().getOpposite();
         int highWalk = lowWalk + d;
         for (int k = 0; k < d; k++) {
             BlockPos column = port.pos().relative(away, k);
             int stairY = lowWalk + k;
-            for (BlockPos row : List.of(column, column.relative(port.outside().getOpposite()))) {
-                out.add(place(row, stairY, stair(away)));
-                for (int y = stairY + 1; y < highWalk; y++) out.add(place(row, y, Blocks.AIR.defaultBlockState()));
-            }
+            out.add(place(column, stairY, stair(away)));
+            for (int y = stairY + 1; y < highWalk; y++) out.add(place(column, y, Blocks.AIR.defaultBlockState()));
+        }
+    }
+
+    /**
+     * The passage at the foot of the wall's inner side, joined across a step in height: its floor is
+     * cut down into the higher piece's first {@code d} blocks as stairs. Only the floor and the
+     * foundation under it are cut - never the wall above - so the walkway overhead stays whole.
+     */
+    private static void groundSteps(List<BlueprintPlanner.Placement> out, WorldPort highPort, int lowFloor, int d) {
+        Direction away = highPort.facing().getOpposite();
+        int highFloor = lowFloor + d;
+        for (int k = 0; k < d; k++) {
+            BlockPos column = highPort.pos().relative(away, k).relative(highPort.outside().getOpposite());
+            int stairY = lowFloor + 1 + k;
+            out.add(place(column, stairY, stair(away)));
+            for (int y = stairY + 1; y <= highFloor; y++) out.add(place(column, y, Blocks.AIR.defaultBlockState()));
         }
     }
 

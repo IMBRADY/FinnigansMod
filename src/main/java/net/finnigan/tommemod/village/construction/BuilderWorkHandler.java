@@ -1,5 +1,6 @@
 package net.finnigan.tommemod.village.construction;
 
+import net.finnigan.tommemod.village.VillageMorale;
 import net.finnigan.tommemod.TommeMod;
 import net.finnigan.tommemod.config.ModConfig;
 import net.finnigan.tommemod.village.VillageRegion;
@@ -142,7 +143,8 @@ public final class BuilderWorkHandler {
     }
 
     private static boolean isBuilder(Villager v) {
-        return v.isAlive() && !v.isBaby() && v.getVillagerData().getProfession() == ModVillagers.BUILDER.get();
+        return v.isAlive() && !v.isBaby() && v.getVillagerData().getProfession() == ModVillagers.BUILDER.get()
+                && !VillageMorale.isSkippingWork(v);
     }
 
     /** How many Builders are currently on a given site. */
@@ -263,7 +265,9 @@ public final class BuilderWorkHandler {
 
         place(level, site, w.job, v);
         site.complete(w.job);
-        int ticks = ModConfig.BUILDER_TICKS_PER_BLOCK.get();
+        // Builders in good spirits work faster, in poor spirits slower.
+        int ticks = (int) Math.max(1, Math.round(ModConfig.BUILDER_TICKS_PER_BLOCK.get()
+                / VillageMorale.workFactor(level, site.villageId())));
         w.cooldown = job.phase() == BlueprintPlanner.PHASE_CLEAR ? Math.max(0, ticks / 2 - 1) : ticks - 1;
         w.job = null;
         return true;

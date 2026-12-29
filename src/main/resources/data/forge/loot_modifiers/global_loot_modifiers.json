@@ -1,6 +1,8 @@
 {
   "replace": false,
   "entries": [
-    "tommemod:witch_pearlwood_stick"
+    "tommemod:witch_pearlwood_stick",
+    "tommemod:end_city_endite_scrap",
+    "tommemod:end_city_endite_upgrade"
   ]
 }

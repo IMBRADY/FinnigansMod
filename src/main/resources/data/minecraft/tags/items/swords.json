@@ -1,0 +1,16 @@
+{
+  "replace": false,
+  "values": [
+    "tommemod:copper_sword",
+    "tommemod:bronze_sword",
+    "tommemod:tyotite_sword",
+    "tommemod:rosarium_sword",
+    "tommemod:aziurite_sword",
+    "tommemod:endite_sword",
+    "tommemod:valorium_sword",
+    "tommemod:aretium_sword",
+    "tommemod:white_rhodinium_sword",
+    "tommemod:solar_rhodinium_sword",
+    "tommemod:black_rhodinium_sword"
+  ]
+}

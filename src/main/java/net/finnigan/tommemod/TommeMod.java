@@ -10,6 +10,7 @@ import net.finnigan.tommemod.enchantment.ModEnchantments;
 import net.finnigan.tommemod.entity.ModEntityTypes;
 import net.finnigan.tommemod.item.ModCreativeModTabs;
 import net.finnigan.tommemod.item.ModItems;
+import net.finnigan.tommemod.item.ModToolTiers;
 import net.finnigan.tommemod.loot.ModLootModifiers;
 import net.finnigan.tommemod.menu.ModMenuTypes;
 import net.finnigan.tommemod.network.ModNetwork;
@@ -48,6 +49,8 @@ public class TommeMod
 
         ModCreativeModTabs.register(modEventBus);
         ModEntityTypes.ENTITY_TYPES.register(modEventBus);
+        ModToolTiers.init();
+        net.finnigan.tommemod.util.AttributeCaps.raise();
         ModItems.register(modEventBus);
         ModRecipes.register(modEventBus);
         ModEnchantments.ENCHANTMENTS.register(modEventBus);

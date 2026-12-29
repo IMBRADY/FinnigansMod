@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:blasting",
+  "ingredient": {
+    "item": "tommemod:raw_tyotite"
+  },
+  "result": "tommemod:tyotite_ingot",
+  "experience": 0.7,
+  "cookingtime": 100
+}

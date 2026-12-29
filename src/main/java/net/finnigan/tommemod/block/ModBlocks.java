@@ -148,6 +148,21 @@ public class ModBlocks {
         return Collections.unmodifiableMap(lanterns);
     }
 
+    // Tyotite ore generates like copper (see forge/biome_modifier/add_tyotite_ore.json) and drops
+    // 2-3 raw tyotite, more with Fortune. Same hardness as the copper ores; needs a stone pickaxe.
+    public static final RegistryObject<Block> TYOTITE_ORE = registerBlock("tyotite_ore",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE)
+                    .strength(3.0F, 3.0F)
+                    .sound(SoundType.STONE)
+                    .requiresCorrectToolForDrops()));
+    public static final RegistryObject<Block> DEEPSLATE_TYOTITE_ORE = registerBlock("deepslate_tyotite_ore",
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.DEEPSLATE)
+                    .strength(4.5F, 3.0F)
+                    .sound(SoundType.DEEPSLATE)
+                    .requiresCorrectToolForDrops()));
+
     private static <T extends Block> RegistryObject<T> registerBlock(String name, Supplier<T> block) {
         return registerBlock(name, block, b -> new BlockItem(b, new Item.Properties()));
     }

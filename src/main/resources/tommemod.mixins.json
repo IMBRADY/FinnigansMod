@@ -18,6 +18,7 @@
     "PlayerCooldownOwnerMixin",
     "LastBreathMixin",
     "ThornsDurabilityMixin",
+    "PiglinHeldRhodiniumMixin",
     "KnockbackReductionMixin",
     "AbstractArrowAccessor",
     "PlayerExhaustionMixin",
@@ -26,6 +27,7 @@
     "EntityStepSoundMixin",
     "MeleeAttackGoalAccessor",
     "RaidAccessor",
+    "RangedAttributeAccessor",
     "RaidWallSpawnMixin",
     "MerchantMenuBankMixin"
   ],

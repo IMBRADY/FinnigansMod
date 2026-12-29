@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "X X",
+    "X X"
+  ],
+  "key": {
+    "X": {
+      "item": "tommemod:white_rhodinium_ingot"
+    }
+  },
+  "result": {
+    "item": "tommemod:white_rhodinium_boots",
+    "count": 1
+  }
+}

@@ -78,16 +78,20 @@ public class BuildingPurposeGameTests {
             helper.fail("No warrior mustered");
             return;
         }
+        // Skip the day-long wait by shortening it for this test. (Backdating the death by a day
+        // doesn't work in a world less than a day old: the time comes out negative, which reads as alive.)
+        int respawn = ModConfig.WARRIOR_RESPAWN_TICKS.get();
+        ModConfig.WARRIOR_RESPAWN_TICKS.set(20);
+        helper.runAfterDelay(590, () -> ModConfig.WARRIOR_RESPAWN_TICKS.set(respawn));
         w.kill();
         helper.runAfterDelay(5, () -> {
             if (slot.diedAt < 0) helper.fail("Death was not recorded on the bunk");
-            // Skip the day-long wait.
-            slot.diedAt = level.getGameTime() - ModConfig.WARRIOR_RESPAWN_TICKS.get();
         });
         helper.succeedWhen(() -> {
             if (slot.warrior == null || slot.warrior.equals(first) || BarracksService.warriorAt(level, slot) == null) {
                 helper.fail("Not replaced yet");
             }
+            ModConfig.WARRIOR_RESPAWN_TICKS.set(respawn);
         });
     }
 

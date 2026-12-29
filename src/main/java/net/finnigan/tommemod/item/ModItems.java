@@ -7,7 +7,13 @@ import net.finnigan.tommemod.item.custom.totems.*;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
@@ -495,6 +501,258 @@ public class ModItems {
             () -> new RideStickItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final RegistryObject<Item> RIVALRY_FLAG = ITEMS.register("rivalry_flag",
             () -> new RivalryFlagItem(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.EPIC)));
+
+
+    // ===== PROGRESSION GEAR =====
+    // copper -> bronze / tyotite -> iron -> rosarium / aziurite -> diamond -> netherite / endite
+    // -> valorium / aretium -> rhodinium. Tiers live in ModToolTiers, armor in ModArmorMaterials.
+
+    // Only the sword for now - 1.20.1 has no copper gear and the rest have no textures yet.
+    public static final RegistryObject<Item> COPPER_SWORD = ITEMS.register("copper_sword",
+            () -> new SwordItem(ModToolTiers.COPPER, 3, -2.4F, new Item.Properties()));
+
+    // Bronze: 1 raw copper + 3 iron nuggets -> 2 slag, smelted into ingots. Ingots can also be
+    // alloyed directly from 1 copper ingot + 3 iron nuggets.
+    public static final RegistryObject<Item> BRONZE_SLAG = ITEMS.register("bronze_slag",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> BRONZE_INGOT = ITEMS.register("bronze_ingot",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> BRONZE_SWORD = ITEMS.register("bronze_sword",
+            () -> new SwordItem(ModToolTiers.BRONZE, 3, -2.4F, new Item.Properties()));
+    public static final RegistryObject<Item> BRONZE_PICKAXE = ITEMS.register("bronze_pickaxe",
+            () -> new PickaxeItem(ModToolTiers.BRONZE, 1, -2.8F, new Item.Properties()));
+    public static final RegistryObject<Item> BRONZE_AXE = ITEMS.register("bronze_axe",
+            () -> new AxeItem(ModToolTiers.BRONZE, 6.0F, -3.15F, new Item.Properties()));
+    public static final RegistryObject<Item> BRONZE_SHOVEL = ITEMS.register("bronze_shovel",
+            () -> new ShovelItem(ModToolTiers.BRONZE, 1.5F, -3.0F, new Item.Properties()));
+    public static final RegistryObject<Item> BRONZE_HOE = ITEMS.register("bronze_hoe",
+            () -> new HoeItem(ModToolTiers.BRONZE, -1, -1.5F, new Item.Properties()));
+    public static final RegistryObject<Item> BRONZE_HELMET = ITEMS.register("bronze_helmet",
+            () -> new ArmorItem(ModArmorMaterials.BRONZE, ArmorItem.Type.HELMET, new Item.Properties()));
+    public static final RegistryObject<Item> BRONZE_CHESTPLATE = ITEMS.register("bronze_chestplate",
+            () -> new ArmorItem(ModArmorMaterials.BRONZE, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+    public static final RegistryObject<Item> BRONZE_LEGGINGS = ITEMS.register("bronze_leggings",
+            () -> new ArmorItem(ModArmorMaterials.BRONZE, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+    public static final RegistryObject<Item> BRONZE_BOOTS = ITEMS.register("bronze_boots",
+            () -> new ArmorItem(ModArmorMaterials.BRONZE, ArmorItem.Type.BOOTS, new Item.Properties()));
+
+    // Tyotite: same strength as bronze, mined from tyotite ore (block/ModBlocks) as raw tyotite.
+    public static final RegistryObject<Item> RAW_TYOTITE = ITEMS.register("raw_tyotite",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> TYOTITE_INGOT = ITEMS.register("tyotite_ingot",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> TYOTITE_SWORD = ITEMS.register("tyotite_sword",
+            () -> new SwordItem(ModToolTiers.TYOTITE, 3, -2.4F, new Item.Properties()));
+    public static final RegistryObject<Item> TYOTITE_PICKAXE = ITEMS.register("tyotite_pickaxe",
+            () -> new PickaxeItem(ModToolTiers.TYOTITE, 1, -2.8F, new Item.Properties()));
+    public static final RegistryObject<Item> TYOTITE_AXE = ITEMS.register("tyotite_axe",
+            () -> new AxeItem(ModToolTiers.TYOTITE, 6.0F, -3.15F, new Item.Properties()));
+    public static final RegistryObject<Item> TYOTITE_SHOVEL = ITEMS.register("tyotite_shovel",
+            () -> new ShovelItem(ModToolTiers.TYOTITE, 1.5F, -3.0F, new Item.Properties()));
+    public static final RegistryObject<Item> TYOTITE_HOE = ITEMS.register("tyotite_hoe",
+            () -> new HoeItem(ModToolTiers.TYOTITE, -1, -1.5F, new Item.Properties()));
+    public static final RegistryObject<Item> TYOTITE_HELMET = ITEMS.register("tyotite_helmet",
+            () -> new ArmorItem(ModArmorMaterials.TYOTITE, ArmorItem.Type.HELMET, new Item.Properties()));
+    public static final RegistryObject<Item> TYOTITE_CHESTPLATE = ITEMS.register("tyotite_chestplate",
+            () -> new ArmorItem(ModArmorMaterials.TYOTITE, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+    public static final RegistryObject<Item> TYOTITE_LEGGINGS = ITEMS.register("tyotite_leggings",
+            () -> new ArmorItem(ModArmorMaterials.TYOTITE, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+    public static final RegistryObject<Item> TYOTITE_BOOTS = ITEMS.register("tyotite_boots",
+            () -> new ArmorItem(ModArmorMaterials.TYOTITE, ArmorItem.Type.BOOTS, new Item.Properties()));
+
+    // Rosarium: 1 raw copper + 2 raw gold -> 4 slag, smelted into ingots; or 1 copper ingot +
+    // 2 gold ingots -> 4 ingots. Stronger than iron, weaker than diamond.
+    public static final RegistryObject<Item> ROSARIUM_SLAG = ITEMS.register("rosarium_slag",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ROSARIUM_INGOT = ITEMS.register("rosarium_ingot",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ROSARIUM_SWORD = ITEMS.register("rosarium_sword",
+            () -> new SwordItem(ModToolTiers.ROSARIUM, 3, -2.4F, new Item.Properties()));
+    public static final RegistryObject<Item> ROSARIUM_PICKAXE = ITEMS.register("rosarium_pickaxe",
+            () -> new PickaxeItem(ModToolTiers.ROSARIUM, 1, -2.8F, new Item.Properties()));
+    public static final RegistryObject<Item> ROSARIUM_AXE = ITEMS.register("rosarium_axe",
+            () -> new AxeItem(ModToolTiers.ROSARIUM, 5.5F, -3.05F, new Item.Properties()));
+    public static final RegistryObject<Item> ROSARIUM_SHOVEL = ITEMS.register("rosarium_shovel",
+            () -> new ShovelItem(ModToolTiers.ROSARIUM, 1.5F, -3.0F, new Item.Properties()));
+    public static final RegistryObject<Item> ROSARIUM_HOE = ITEMS.register("rosarium_hoe",
+            () -> new HoeItem(ModToolTiers.ROSARIUM, -2, -0.5F, new Item.Properties()));
+    public static final RegistryObject<Item> ROSARIUM_HELMET = ITEMS.register("rosarium_helmet",
+            () -> new ArmorItem(ModArmorMaterials.ROSARIUM, ArmorItem.Type.HELMET, new Item.Properties()));
+    public static final RegistryObject<Item> ROSARIUM_CHESTPLATE = ITEMS.register("rosarium_chestplate",
+            () -> new ArmorItem(ModArmorMaterials.ROSARIUM, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+    public static final RegistryObject<Item> ROSARIUM_LEGGINGS = ITEMS.register("rosarium_leggings",
+            () -> new ArmorItem(ModArmorMaterials.ROSARIUM, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+    public static final RegistryObject<Item> ROSARIUM_BOOTS = ITEMS.register("rosarium_boots",
+            () -> new ArmorItem(ModArmorMaterials.ROSARIUM, ArmorItem.Type.BOOTS, new Item.Properties()));
+
+    // Aziurite: same strength as rosarium. 1 raw tyotite + 1 raw iron -> 3 slag, smelted into
+    // ingots; or 1 tyotite ingot + 1 iron ingot -> 3 ingots.
+    public static final RegistryObject<Item> AZIURITE_SLAG = ITEMS.register("aziurite_slag",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> AZIURITE_INGOT = ITEMS.register("aziurite_ingot",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> AZIURITE_SWORD = ITEMS.register("aziurite_sword",
+            () -> new SwordItem(ModToolTiers.AZIURITE, 3, -2.4F, new Item.Properties()));
+    public static final RegistryObject<Item> AZIURITE_PICKAXE = ITEMS.register("aziurite_pickaxe",
+            () -> new PickaxeItem(ModToolTiers.AZIURITE, 1, -2.8F, new Item.Properties()));
+    public static final RegistryObject<Item> AZIURITE_AXE = ITEMS.register("aziurite_axe",
+            () -> new AxeItem(ModToolTiers.AZIURITE, 5.5F, -3.05F, new Item.Properties()));
+    public static final RegistryObject<Item> AZIURITE_SHOVEL = ITEMS.register("aziurite_shovel",
+            () -> new ShovelItem(ModToolTiers.AZIURITE, 1.5F, -3.0F, new Item.Properties()));
+    public static final RegistryObject<Item> AZIURITE_HOE = ITEMS.register("aziurite_hoe",
+            () -> new HoeItem(ModToolTiers.AZIURITE, -2, -0.5F, new Item.Properties()));
+    public static final RegistryObject<Item> AZIURITE_HELMET = ITEMS.register("aziurite_helmet",
+            () -> new ArmorItem(ModArmorMaterials.AZIURITE, ArmorItem.Type.HELMET, new Item.Properties()));
+    public static final RegistryObject<Item> AZIURITE_CHESTPLATE = ITEMS.register("aziurite_chestplate",
+            () -> new ArmorItem(ModArmorMaterials.AZIURITE, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+    public static final RegistryObject<Item> AZIURITE_LEGGINGS = ITEMS.register("aziurite_leggings",
+            () -> new ArmorItem(ModArmorMaterials.AZIURITE, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+    public static final RegistryObject<Item> AZIURITE_BOOTS = ITEMS.register("aziurite_boots",
+            () -> new ArmorItem(ModArmorMaterials.AZIURITE, ArmorItem.Type.BOOTS, new Item.Properties()));
+
+    // Endite: the End's netherite. Scrap and the upgrade template come from End City chests
+    // (loot_modifiers/end_city_*); scrap also converts to and from netherite scrap. Gear is diamond
+    // gear upgraded at a smithing table. Everything endite is tagged void_proof.
+    public static final RegistryObject<Item> ENDITE_SCRAP = ITEMS.register("endite_scrap",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ENDITE_INGOT = ITEMS.register("endite_ingot",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ENDITE_UPGRADE_SMITHING_TEMPLATE = ITEMS.register("endite_upgrade_smithing_template",
+            EnditeUpgradeTemplate::create);
+    public static final RegistryObject<Item> ENDITE_SWORD = ITEMS.register("endite_sword",
+            () -> new SwordItem(ModToolTiers.ENDITE, 3, -2.4F, new Item.Properties()));
+    public static final RegistryObject<Item> ENDITE_PICKAXE = ITEMS.register("endite_pickaxe",
+            () -> new PickaxeItem(ModToolTiers.ENDITE, 1, -2.8F, new Item.Properties()));
+    public static final RegistryObject<Item> ENDITE_AXE = ITEMS.register("endite_axe",
+            () -> new AxeItem(ModToolTiers.ENDITE, 5.0F, -3.0F, new Item.Properties()));
+    public static final RegistryObject<Item> ENDITE_SHOVEL = ITEMS.register("endite_shovel",
+            () -> new ShovelItem(ModToolTiers.ENDITE, 1.5F, -3.0F, new Item.Properties()));
+    public static final RegistryObject<Item> ENDITE_HOE = ITEMS.register("endite_hoe",
+            () -> new HoeItem(ModToolTiers.ENDITE, -4, 0.0F, new Item.Properties()));
+    public static final RegistryObject<Item> ENDITE_HELMET = ITEMS.register("endite_helmet",
+            () -> new ArmorItem(ModArmorMaterials.ENDITE, ArmorItem.Type.HELMET, new Item.Properties()));
+    public static final RegistryObject<Item> ENDITE_CHESTPLATE = ITEMS.register("endite_chestplate",
+            () -> new ArmorItem(ModArmorMaterials.ENDITE, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+    public static final RegistryObject<Item> ENDITE_LEGGINGS = ITEMS.register("endite_leggings",
+            () -> new ArmorItem(ModArmorMaterials.ENDITE, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+    public static final RegistryObject<Item> ENDITE_BOOTS = ITEMS.register("endite_boots",
+            () -> new ArmorItem(ModArmorMaterials.ENDITE, ArmorItem.Type.BOOTS, new Item.Properties()));
+
+    // Valorium and Aretium: the top of the ladder, twins in everything but look. Their ingots will
+    // drop from two future bosses; for now they're creative-only. Gear is crafted from ingots.
+    public static final RegistryObject<Item> VALORIUM_INGOT = ITEMS.register("valorium_ingot",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> VALORIUM_SWORD = ITEMS.register("valorium_sword",
+            () -> new SwordItem(ModToolTiers.VALORIUM, 3, -2.4F, new Item.Properties()));
+    public static final RegistryObject<Item> VALORIUM_PICKAXE = ITEMS.register("valorium_pickaxe",
+            () -> new PickaxeItem(ModToolTiers.VALORIUM, 1, -2.8F, new Item.Properties()));
+    public static final RegistryObject<Item> VALORIUM_AXE = ITEMS.register("valorium_axe",
+            () -> new AxeItem(ModToolTiers.VALORIUM, 5.0F, -3.0F, new Item.Properties()));
+    public static final RegistryObject<Item> VALORIUM_SHOVEL = ITEMS.register("valorium_shovel",
+            () -> new ShovelItem(ModToolTiers.VALORIUM, 1.5F, -3.0F, new Item.Properties()));
+    public static final RegistryObject<Item> VALORIUM_HOE = ITEMS.register("valorium_hoe",
+            () -> new HoeItem(ModToolTiers.VALORIUM, -5, 0.0F, new Item.Properties()));
+    public static final RegistryObject<Item> VALORIUM_HELMET = ITEMS.register("valorium_helmet",
+            () -> new ArmorItem(ModArmorMaterials.VALORIUM, ArmorItem.Type.HELMET, new Item.Properties()));
+    public static final RegistryObject<Item> VALORIUM_CHESTPLATE = ITEMS.register("valorium_chestplate",
+            () -> new ArmorItem(ModArmorMaterials.VALORIUM, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+    public static final RegistryObject<Item> VALORIUM_LEGGINGS = ITEMS.register("valorium_leggings",
+            () -> new ArmorItem(ModArmorMaterials.VALORIUM, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+    public static final RegistryObject<Item> VALORIUM_BOOTS = ITEMS.register("valorium_boots",
+            () -> new ArmorItem(ModArmorMaterials.VALORIUM, ArmorItem.Type.BOOTS, new Item.Properties()));
+    public static final RegistryObject<Item> ARETIUM_INGOT = ITEMS.register("aretium_ingot",
+            () -> new Item(new Item.Properties()));
+    public static final RegistryObject<Item> ARETIUM_SWORD = ITEMS.register("aretium_sword",
+            () -> new SwordItem(ModToolTiers.ARETIUM, 3, -2.4F, new Item.Properties()));
+    public static final RegistryObject<Item> ARETIUM_PICKAXE = ITEMS.register("aretium_pickaxe",
+            () -> new PickaxeItem(ModToolTiers.ARETIUM, 1, -2.8F, new Item.Properties()));
+    public static final RegistryObject<Item> ARETIUM_AXE = ITEMS.register("aretium_axe",
+            () -> new AxeItem(ModToolTiers.ARETIUM, 5.0F, -3.0F, new Item.Properties()));
+    public static final RegistryObject<Item> ARETIUM_SHOVEL = ITEMS.register("aretium_shovel",
+            () -> new ShovelItem(ModToolTiers.ARETIUM, 1.5F, -3.0F, new Item.Properties()));
+    public static final RegistryObject<Item> ARETIUM_HOE = ITEMS.register("aretium_hoe",
+            () -> new HoeItem(ModToolTiers.ARETIUM, -5, 0.0F, new Item.Properties()));
+    public static final RegistryObject<Item> ARETIUM_HELMET = ITEMS.register("aretium_helmet",
+            () -> new ArmorItem(ModArmorMaterials.ARETIUM, ArmorItem.Type.HELMET, new Item.Properties()));
+    public static final RegistryObject<Item> ARETIUM_CHESTPLATE = ITEMS.register("aretium_chestplate",
+            () -> new ArmorItem(ModArmorMaterials.ARETIUM, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+    public static final RegistryObject<Item> ARETIUM_LEGGINGS = ITEMS.register("aretium_leggings",
+            () -> new ArmorItem(ModArmorMaterials.ARETIUM, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+    public static final RegistryObject<Item> ARETIUM_BOOTS = ITEMS.register("aretium_boots",
+            () -> new ArmorItem(ModArmorMaterials.ARETIUM, ArmorItem.Type.BOOTS, new Item.Properties()));
+
+    // Rhodinium: white, solar and black are one metal in three looks (see RhodiniumGear). Every
+    // rhodinium item is soulbound (tag tommemod:soulbound). Like valorium, the ingots have no source
+    // yet beyond creative; gear is crafted from ingots of one colour.
+    public static final RegistryObject<Item> WHITE_RHODINIUM_INGOT = ITEMS.register("white_rhodinium_ingot",
+            () -> new Item(RhodiniumGear.properties()));
+    public static final RegistryObject<Item> WHITE_RHODINIUM_SWORD = ITEMS.register("white_rhodinium_sword",
+            RhodiniumGear.Sword::new);
+    public static final RegistryObject<Item> WHITE_RHODINIUM_PICKAXE = ITEMS.register("white_rhodinium_pickaxe",
+            RhodiniumGear.Pickaxe::new);
+    public static final RegistryObject<Item> WHITE_RHODINIUM_AXE = ITEMS.register("white_rhodinium_axe",
+            RhodiniumGear.Axe::new);
+    public static final RegistryObject<Item> WHITE_RHODINIUM_SHOVEL = ITEMS.register("white_rhodinium_shovel",
+            RhodiniumGear.Shovel::new);
+    public static final RegistryObject<Item> WHITE_RHODINIUM_HOE = ITEMS.register("white_rhodinium_hoe",
+            RhodiniumGear.Hoe::new);
+    public static final RegistryObject<Item> WHITE_RHODINIUM_HELMET = ITEMS.register("white_rhodinium_helmet",
+            () -> new RhodiniumGear.Armor(ModArmorMaterials.WHITE_RHODINIUM, ArmorItem.Type.HELMET));
+    public static final RegistryObject<Item> WHITE_RHODINIUM_CHESTPLATE = ITEMS.register("white_rhodinium_chestplate",
+            () -> new RhodiniumGear.Armor(ModArmorMaterials.WHITE_RHODINIUM, ArmorItem.Type.CHESTPLATE));
+    public static final RegistryObject<Item> WHITE_RHODINIUM_LEGGINGS = ITEMS.register("white_rhodinium_leggings",
+            () -> new RhodiniumGear.Armor(ModArmorMaterials.WHITE_RHODINIUM, ArmorItem.Type.LEGGINGS));
+    public static final RegistryObject<Item> WHITE_RHODINIUM_BOOTS = ITEMS.register("white_rhodinium_boots",
+            () -> new RhodiniumGear.Armor(ModArmorMaterials.WHITE_RHODINIUM, ArmorItem.Type.BOOTS));
+    public static final RegistryObject<Item> SOLAR_RHODINIUM_INGOT = ITEMS.register("solar_rhodinium_ingot",
+            () -> new Item(RhodiniumGear.properties()));
+    public static final RegistryObject<Item> SOLAR_RHODINIUM_SWORD = ITEMS.register("solar_rhodinium_sword",
+            RhodiniumGear.Sword::new);
+    public static final RegistryObject<Item> SOLAR_RHODINIUM_PICKAXE = ITEMS.register("solar_rhodinium_pickaxe",
+            RhodiniumGear.Pickaxe::new);
+    public static final RegistryObject<Item> SOLAR_RHODINIUM_AXE = ITEMS.register("solar_rhodinium_axe",
+            RhodiniumGear.Axe::new);
+    public static final RegistryObject<Item> SOLAR_RHODINIUM_SHOVEL = ITEMS.register("solar_rhodinium_shovel",
+            RhodiniumGear.Shovel::new);
+    public static final RegistryObject<Item> SOLAR_RHODINIUM_HOE = ITEMS.register("solar_rhodinium_hoe",
+            RhodiniumGear.Hoe::new);
+    public static final RegistryObject<Item> SOLAR_RHODINIUM_HELMET = ITEMS.register("solar_rhodinium_helmet",
+            () -> new RhodiniumGear.Armor(ModArmorMaterials.SOLAR_RHODINIUM, ArmorItem.Type.HELMET));
+    public static final RegistryObject<Item> SOLAR_RHODINIUM_CHESTPLATE = ITEMS.register("solar_rhodinium_chestplate",
+            () -> new RhodiniumGear.Armor(ModArmorMaterials.SOLAR_RHODINIUM, ArmorItem.Type.CHESTPLATE));
+    public static final RegistryObject<Item> SOLAR_RHODINIUM_LEGGINGS = ITEMS.register("solar_rhodinium_leggings",
+            () -> new RhodiniumGear.Armor(ModArmorMaterials.SOLAR_RHODINIUM, ArmorItem.Type.LEGGINGS));
+    public static final RegistryObject<Item> SOLAR_RHODINIUM_BOOTS = ITEMS.register("solar_rhodinium_boots",
+            () -> new RhodiniumGear.Armor(ModArmorMaterials.SOLAR_RHODINIUM, ArmorItem.Type.BOOTS));
+    public static final RegistryObject<Item> BLACK_RHODINIUM_INGOT = ITEMS.register("black_rhodinium_ingot",
+            () -> new Item(RhodiniumGear.properties()));
+    public static final RegistryObject<Item> BLACK_RHODINIUM_SWORD = ITEMS.register("black_rhodinium_sword",
+            RhodiniumGear.Sword::new);
+    public static final RegistryObject<Item> BLACK_RHODINIUM_PICKAXE = ITEMS.register("black_rhodinium_pickaxe",
+            RhodiniumGear.Pickaxe::new);
+    public static final RegistryObject<Item> BLACK_RHODINIUM_AXE = ITEMS.register("black_rhodinium_axe",
+            RhodiniumGear.Axe::new);
+    public static final RegistryObject<Item> BLACK_RHODINIUM_SHOVEL = ITEMS.register("black_rhodinium_shovel",
+            RhodiniumGear.Shovel::new);
+    public static final RegistryObject<Item> BLACK_RHODINIUM_HOE = ITEMS.register("black_rhodinium_hoe",
+            RhodiniumGear.Hoe::new);
+    public static final RegistryObject<Item> BLACK_RHODINIUM_HELMET = ITEMS.register("black_rhodinium_helmet",
+            () -> new RhodiniumGear.Armor(ModArmorMaterials.BLACK_RHODINIUM, ArmorItem.Type.HELMET));
+    public static final RegistryObject<Item> BLACK_RHODINIUM_CHESTPLATE = ITEMS.register("black_rhodinium_chestplate",
+            () -> new RhodiniumGear.Armor(ModArmorMaterials.BLACK_RHODINIUM, ArmorItem.Type.CHESTPLATE));
+    public static final RegistryObject<Item> BLACK_RHODINIUM_LEGGINGS = ITEMS.register("black_rhodinium_leggings",
+            () -> new RhodiniumGear.Armor(ModArmorMaterials.BLACK_RHODINIUM, ArmorItem.Type.LEGGINGS));
+    public static final RegistryObject<Item> BLACK_RHODINIUM_BOOTS = ITEMS.register("black_rhodinium_boots",
+            () -> new RhodiniumGear.Armor(ModArmorMaterials.BLACK_RHODINIUM, ArmorItem.Type.BOOTS));
+
+
+    // Bosses
+    public static final RegistryObject<Item> MORVANE_SPAWN_EGG = ITEMS.register("morvane_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(net.finnigan.tommemod.entity.ModEntityTypes.MORVANE,
+                    0x221830, 0xA070FF, new Item.Properties()));
+    public static final RegistryObject<Item> PYRRHAX_SPAWN_EGG = ITEMS.register("pyrrhax_spawn_egg",
+            () -> new net.minecraftforge.common.ForgeSpawnEggItem(net.finnigan.tommemod.entity.ModEntityTypes.PYRRHAX,
+                    0x2C2426, 0xFF7A1F, new Item.Properties()));
 
 
     public static void register(IEventBus eventBus) {

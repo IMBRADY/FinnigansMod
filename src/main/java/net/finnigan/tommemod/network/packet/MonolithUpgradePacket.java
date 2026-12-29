@@ -81,6 +81,15 @@ public class MonolithUpgradePacket {
                 return;
             }
 
+            // A tier also costs the village knowledge from its Library.
+            long knowledge = upgrade == VillageUpgrade.VILLAGE_TIER
+                    ? net.finnigan.tommemod.village.VillageUpgradeTree.knowledgeForTier(currentLevel + 1) : 0;
+            if (manager.getKnowledge(villageId) < knowledge) {
+                player.displayClientMessage(Component.literal("Not enough knowledge (" + manager.getKnowledge(villageId) + "/"
+                        + knowledge + ") - the Library produces it").withStyle(ChatFormatting.RED), true);
+                return;
+            }
+
             int cost = upgrade.costOfNextLevel(currentLevel);
             if (!VillageFunds.tryDeductItem(player, villageId, upgrade.costItem(), cost)) {
                 player.displayClientMessage(
@@ -90,6 +99,7 @@ public class MonolithUpgradePacket {
                 return;
             }
 
+            manager.addKnowledge(villageId, -knowledge);
             upgrade.setLevelIn(manager, villageId, currentLevel + 1);
             upgrade.onPurchased(level, player, manager, villageId);
             monolith.refresh(level);

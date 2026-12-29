@@ -38,6 +38,10 @@ public class ModTags {
          * bows and crossbows are all detected by class and don't need listing here.
          */
         public static final TagKey<Item> REFORGEABLE_WEAPONS = tag("reforgeable_weapons");
+        /** Dropped, these aren't destroyed by the void but put back on solid ground - see util.VoidRescue. */
+        public static final TagKey<Item> VOID_PROOF = tag("void_proof");
+        /** Kept through death: lifted out of the inventory before it drops and handed back on respawn (event.RhodiniumEvents). */
+        public static final TagKey<Item> SOULBOUND = tag("soulbound");
 
         private static TagKey<Item> tag(String name) {
             return TagKey.create(Registries.ITEM, new ResourceLocation(TommeMod.MOD_ID, name));

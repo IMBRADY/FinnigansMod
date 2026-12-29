@@ -197,6 +197,11 @@ public final class Blueprint {
         return cached;
     }
 
+    /** Where a point given in the unrotated design's coordinates ends up once turned - it may lie outside the footprint. */
+    public BlockPos rotatePoint(BlockPos p, Rotation rotation) {
+        return rotate(p, rotation);
+    }
+
     private BlockPos rotate(BlockPos p, Rotation rotation) {
         int x = p.getX();
         int z = p.getZ();

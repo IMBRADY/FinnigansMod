@@ -2,7 +2,6 @@ package net.finnigan.tommemod.client.blueprint;
 
 import net.finnigan.tommemod.TommeMod;
 import net.finnigan.tommemod.client.KeyBindings;
-import net.finnigan.tommemod.network.packet.SyncConstructionSitesPacket.SiteInfo;
 import net.finnigan.tommemod.village.blueprint.Blueprint;
 import net.finnigan.tommemod.village.blueprint.Blueprints;
 import net.minecraft.client.Minecraft;
@@ -22,7 +21,7 @@ import java.util.List;
 
 /**
  * The blueprint mode HUD: the building list down the left, what the selected building costs and
- * whether it fits along the bottom, the village's constructions down the right, and a blueprint-blue
+ * whether it fits along the bottom, and a blueprint-blue
  * frame round the screen so it is always obvious which mode you are in. The spectator hotbar is
  * hidden while it is up.
  */
@@ -74,7 +73,6 @@ public final class BlueprintHud {
         Font font = mc.font;
         drawTitle(g, font, w);
         drawCatalog(g, font, h);
-        drawSites(g, font, w);
         drawControls(g, font, w, h);
         drawCrosshair(g, w, h);
         drawStatus(g, font, w, h);
@@ -145,39 +143,6 @@ public final class BlueprintHud {
         }
         if (first > 0) g.drawCenteredString(font, "▲", x + width / 2, y + 6, MUTED);
         if (first + count < all.size()) g.drawCenteredString(font, "▼", x + width / 2, y + 14 + count * ROW - 4, MUTED);
-    }
-
-    private static void drawSites(GuiGraphics g, Font font, int w) {
-        List<SiteInfo> sites = BlueprintClient.sites();
-        int width = 140;
-        int x = w - width - 8;
-        int y = 6;
-        int rows = Math.max(1, sites.size());
-        panel(g, x, y, width, 16 + rows * 24);
-        g.drawString(font, "Under construction", x + 6, y + 4, GOLD);
-        String cap = sites.size() + "/" + BlueprintClient.maxSites();
-        g.drawString(font, cap, x + width - 6 - font.width(cap), y + 4, MUTED);
-        if (sites.isEmpty()) {
-            g.drawString(font, "Nothing yet", x + 6, y + 20, MUTED);
-            return;
-        }
-        SiteInfo hovered = BlueprintClient.hoveredSite();
-        for (int i = 0; i < sites.size(); i++) {
-            SiteInfo s = sites.get(i);
-            Blueprint bp = Blueprints.get(s.blueprintId());
-            int rowY = y + 16 + i * 24;
-            boolean isHovered = hovered != null && hovered.id().equals(s.id());
-            if (isHovered) g.fill(x + 2, rowY - 1, x + width - 2, rowY + 22, 0x60FFFFFF);
-            String name = bp != null ? bp.name() : s.blueprintId();
-            g.drawString(font, font.plainSubstrByWidth(name, width - 40), x + 6, rowY + 1, 0xFFFFFFFF);
-            String crew = s.workers() + "⚒";
-            g.drawString(font, crew, x + width - 6 - font.width(crew), rowY + 1, s.workers() > 0 ? GOOD : BAD);
-            float pct = s.total() > 0 ? (float) s.done() / s.total() : 1F;
-            int barX = x + 6;
-            int barW = width - 12;
-            g.fill(barX, rowY + 12, barX + barW, rowY + 16, 0xFF2A3440);
-            g.fill(barX, rowY + 12, barX + Math.round(barW * pct), rowY + 16, BlueprintClient.isCancelArmed(s.id()) ? BAD : GOOD);
-        }
     }
 
     /** The key reference, kept small in the bottom-right corner. */

@@ -2,6 +2,8 @@
   "name": "Smithy",
   "description": "An open forge with a blast furnace, grindstone and smithing table - brings Armorers and Weaponsmiths.",
   "category": "Workshops",
+  "purpose": "smithy",
+  "purpose_text": "The squires' workshop. Armorers, Weaponsmiths, Fletchers and Clerics only kit out the village's Warriors while a Smithy stands, and they work here.",
   "icon": "minecraft:anvil",
   "builders": 2,
   "foundation": "minecraft:cobblestone",

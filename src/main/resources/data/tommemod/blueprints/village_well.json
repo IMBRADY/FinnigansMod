@@ -2,6 +2,8 @@
   "name": "Village Well",
   "description": "A covered well with the village bell - a gathering point that helps the village grow.",
   "category": "Civic",
+  "purpose": "gathering",
+  "purpose_text": "Villagers gather here on their breaks, and spending time nearby lifts the village's morale.",
   "icon": "minecraft:bell",
   "builders": 1,
   "foundation": "minecraft:cobblestone",

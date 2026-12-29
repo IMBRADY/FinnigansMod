@@ -13,6 +13,10 @@ import net.finnigan.tommemod.entity.custom.WarriorVillagerHelpers.ProtectThreate
 import net.finnigan.tommemod.entity.custom.WarriorVillagerHelpers.SeekArmorGoal;
 import net.finnigan.tommemod.entity.custom.WarriorVillagerHelpers.CollectKitGoal;
 import net.finnigan.tommemod.entity.custom.WarriorVillagerHelpers.SleepInBunkGoal;
+import net.finnigan.tommemod.entity.custom.WarriorVillagerHelpers.VillagePatrolGoal;
+import net.finnigan.tommemod.entity.custom.WarriorVillagerHelpers.WallPatrolGoal;
+import net.finnigan.tommemod.item.custom.MusketItem;
+import net.finnigan.tommemod.village.VillageUpgradeTree;
 import net.finnigan.tommemod.config.ModConfig;
 import net.finnigan.tommemod.item.ModItems;
 import net.finnigan.tommemod.menu.WarriorVillagerMenu;
@@ -100,6 +104,12 @@ public class WarriorVillagerEntity extends PathfinderMob implements MenuProvider
     /** Identifies the Healthy Warriors bonus so it can be replaced wholesale as the level changes. */
     private static final UUID HEALTHY_WARRIORS_MODIFIER =
             UUID.fromString("2b7f4c91-6d3a-4e58-9c02-1f8a5d3b7e64");
+    /** The upgrade tree's Drill Yard, as an attack damage bonus. */
+    private static final UUID DRILL_YARD_MODIFIER =
+            UUID.fromString("9a1d3c55-2e7b-4f60-8c14-6b0e2f9d4a37");
+    private static final double DRILL_YARD_BONUS = 0.15;
+    /** The upgrade tree's Marksmen: extra damage on every arrow loosed. */
+    private static final double MARKSMEN_ARROW_BONUS = 2.0;
     /** How often a Warrior re-reads its village's Healthy Warriors level, in ticks. */
     private static final int HEALTHY_WARRIORS_REFRESH_INTERVAL_TICKS = 40;
 
@@ -139,6 +149,19 @@ public class WarriorVillagerEntity extends PathfinderMob implements MenuProvider
 
     public int getShiftStart() {
         return shiftStart;
+    }
+
+    /** Holding a bow, crossbow or musket - one of the Warriors who walk the walls. */
+    public boolean isRanged() {
+        return this.isHolding(is -> is.getItem() instanceof BowItem || is.getItem() instanceof CrossbowItem
+                || is.getItem() instanceof MusketItem);
+    }
+
+    /** Whether this Warrior's village has bought a node of the upgrade tree. */
+    private boolean villageHas(String node) {
+        if (!(this.level() instanceof ServerLevel serverLevel)) return false;
+        UUID villageId = getVillageId();
+        return villageId != null && VillageManager.get(serverLevel).hasNode(villageId, node);
     }
 
     /**
@@ -296,7 +319,8 @@ public class WarriorVillagerEntity extends PathfinderMob implements MenuProvider
             if (this.getTarget() != null) {
                 this.stopSleeping();
             } else if (this.getHealth() < this.getMaxHealth()
-                    && ++sleepHealTicks >= ModConfig.WARRIOR_SLEEP_HEAL_INTERVAL_TICKS.get()) {
+                    && ++sleepHealTicks >= ModConfig.WARRIOR_SLEEP_HEAL_INTERVAL_TICKS.get()
+                    / (villageHas(VillageUpgradeTree.VETERANS) ? 2 : 1)) {
                 sleepHealTicks = 0;
                 this.heal(1.0F);
             }
@@ -305,6 +329,20 @@ public class WarriorVillagerEntity extends PathfinderMob implements MenuProvider
         if (--healthyWarriorsCooldown > 0) return;
         healthyWarriorsCooldown = HEALTHY_WARRIORS_REFRESH_INTERVAL_TICKS;
         refreshHealthyWarriorsBonus();
+        refreshDrillYardBonus();
+    }
+
+    private void refreshDrillYardBonus() {
+        AttributeInstance damage = this.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (damage == null) return;
+        boolean drilled = villageHas(VillageUpgradeTree.DRILL_YARD);
+        boolean has = damage.getModifier(DRILL_YARD_MODIFIER) != null;
+        if (drilled && !has) {
+            damage.addTransientModifier(new AttributeModifier(DRILL_YARD_MODIFIER, "Drill Yard", DRILL_YARD_BONUS,
+                    AttributeModifier.Operation.MULTIPLY_TOTAL));
+        } else if (!drilled && has) {
+            damage.removeModifier(DRILL_YARD_MODIFIER);
+        }
     }
 
     /**
@@ -450,9 +488,12 @@ public class WarriorVillagerEntity extends PathfinderMob implements MenuProvider
         this.goalSelector.addGoal(5, new SleepInBunkGoal(this));
         this.goalSelector.addGoal(6, new CollectKitGoal(this));
         this.goalSelector.addGoal(7, new SeekArmorGoal(this));
-        this.goalSelector.addGoal(8, new RandomStrollGoal(this, 0.6D));
-        this.goalSelector.addGoal(9, new LookAtPlayerGoal(this, Player.class, 8.0F));
-        this.goalSelector.addGoal(10, new RandomLookAroundGoal(this));
+        // On duty: archers walk the walls once they close a loop, everyone else walks the village.
+        this.goalSelector.addGoal(8, new WallPatrolGoal(this));
+        this.goalSelector.addGoal(9, new VillagePatrolGoal(this));
+        this.goalSelector.addGoal(10, new RandomStrollGoal(this, 0.6D));
+        this.goalSelector.addGoal(11, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(12, new RandomLookAroundGoal(this));
 
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this,
                 Villager.class, ElderVillagerEntity.class, WarriorVillagerEntity.class, IronGolem.class));
@@ -493,12 +534,16 @@ public class WarriorVillagerEntity extends PathfinderMob implements MenuProvider
         double horizontalDist = Math.sqrt(dx * dx + dz * dz);
         arrow.shoot(dx, dy + horizontalDist * 0.2F, dz, 1.6F, (float) (14 - this.level().getDifficulty().getId() * 4));
 
+        if (villageHas(VillageUpgradeTree.MARKSMEN)) arrow.setBaseDamage(arrow.getBaseDamage() + MARKSMEN_ARROW_BONUS);
         this.playSound(SoundEvents.SKELETON_SHOOT, 1.0F, 1.0F / (this.getRandom().nextFloat() * 0.4F + 0.8F));
         this.level().addFreshEntity(arrow);
     }
 
     @Override
     public void shootCrossbowProjectile(LivingEntity target, ItemStack stack, Projectile projectile, float velocity) {
+        if (projectile instanceof AbstractArrow arrow && villageHas(VillageUpgradeTree.MARKSMEN)) {
+            arrow.setBaseDamage(arrow.getBaseDamage() + MARKSMEN_ARROW_BONUS);
+        }
         this.shootCrossbowProjectile(this, target, projectile, velocity, 1.6F);
     }
 

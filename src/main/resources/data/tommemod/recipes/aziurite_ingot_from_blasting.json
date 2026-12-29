@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:blasting",
+  "ingredient": {
+    "item": "tommemod:aziurite_slag"
+  },
+  "result": "tommemod:aziurite_ingot",
+  "experience": 1.0,
+  "cookingtime": 100
+}

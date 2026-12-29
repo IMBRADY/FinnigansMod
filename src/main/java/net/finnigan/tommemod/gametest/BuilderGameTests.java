@@ -79,6 +79,9 @@ public class BuilderGameTests {
         clearLeftovers(helper);
         // Gravel left over from a previous batch at this spot only starts falling a couple of ticks in.
         helper.runAfterDelay(4, () -> sweepFallingBlocks(helper));
+        // See spawnBuilder: keep the test world's villages in steady spirits so Builders turn up.
+        net.finnigan.tommemod.village.VillageManager villages = net.finnigan.tommemod.village.VillageManager.get(level);
+        for (UUID id : villages.allVillages()) villages.setMorale(id, net.finnigan.tommemod.village.VillageMorale.DEFAULT);
         for (int i = 0; i < 3; i++) spawnBuilder(helper, new BlockPos(1 + i, 2, 1));
         ConstructionSite site = ConstructionService.start(level, UUID.randomUUID(), null, plan, List.of());
 
@@ -88,7 +91,12 @@ public class BuilderGameTests {
                 StringBuilder crew = new StringBuilder();
                 for (Villager v : near) crew.append(String.format(" [%s hp=%.0f stuck=%s job=%s]", v.blockPosition().subtract(origin).toShortString(),
                         v.getHealth(), v.isInWall(), v.getVillagerData().getProfession()));
+                long raw = level.getEntitiesOfClass(Villager.class, new net.minecraft.world.phys.AABB(origin).inflate(96),
+                        v -> v.isAlive() && v.getVillagerData().getProfession() == ModVillagers.BUILDER.get()).size();
+                long skipping = level.getEntitiesOfClass(Villager.class, new net.minecraft.world.phys.AABB(origin).inflate(96),
+                        v -> v.isAlive() && net.finnigan.tommemod.village.VillageMorale.isSkippingWork(v)).size();
                 helper.fail("Still building " + bp.id() + ": " + site.completedCount() + "/" + site.total() + ", builders alive=" + near.size()
+                        + " (with job " + raw + ", staying home " + skipping + ")"
                         + " assigned=" + BuilderWorkHandler.workersOn(level, site.id()) + crew);
             }
             List<String> wrong = new ArrayList<>();
@@ -187,15 +195,21 @@ public class BuilderGameTests {
     }
 
     /** Batches reuse the same spot, so villagers and falling blocks from the last one may still be about. */
+    /** Its own arena only (plus a little): a wider sweep reaches into the arenas of tests running
+     * alongside and removes their villagers mid-test. */
+    private static AABB ownArea(GameTestHelper helper) {
+        return new AABB(helper.absolutePos(BlockPos.ZERO), helper.absolutePos(new BlockPos(24, 22, 24))).inflate(2);
+    }
+
     private static void clearLeftovers(GameTestHelper helper) {
-        AABB area = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(48);
+        AABB area = ownArea(helper);
         for (Entity e : helper.getLevel().getEntitiesOfClass(Entity.class, area, en -> !(en instanceof Player))) {
             e.discard();
         }
     }
 
     private static void sweepFallingBlocks(GameTestHelper helper) {
-        AABB area = new AABB(helper.absolutePos(BlockPos.ZERO)).inflate(48);
+        AABB area = ownArea(helper);
         for (Entity e : helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.FallingBlockEntity.class, area)) e.discard();
     }
 
@@ -205,5 +219,12 @@ public class BuilderGameTests {
         // A professional with no experience and no job site gets its profession taken away; a
         // little experience keeps it a Builder without needing a Blueprint Stand in the arena.
         v.setVillagerXp(1);
+        // The test world is kept between runs and is usually dark, so the morale of whatever village
+        // its arenas sit in sinks over time - low enough, and Builders start staying home. Builders
+        // are what is under test here, not morale.
+        ServerLevel level = helper.getLevel();
+        net.finnigan.tommemod.village.VillageManager manager = net.finnigan.tommemod.village.VillageManager.get(level);
+        manager.resolveVillage(level, v.blockPosition())
+                .ifPresent(id -> manager.setMorale(id, net.finnigan.tommemod.village.VillageMorale.DEFAULT));
     }
 }

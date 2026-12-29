@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "tommemod:endite_scrap",
+    "tommemod:endite_ingot",
+    "tommemod:endite_upgrade_smithing_template",
+    "tommemod:endite_sword",
+    "tommemod:endite_pickaxe",
+    "tommemod:endite_axe",
+    "tommemod:endite_shovel",
+    "tommemod:endite_hoe",
+    "tommemod:endite_helmet",
+    "tommemod:endite_chestplate",
+    "tommemod:endite_leggings",
+    "tommemod:endite_boots"
+  ]
+}

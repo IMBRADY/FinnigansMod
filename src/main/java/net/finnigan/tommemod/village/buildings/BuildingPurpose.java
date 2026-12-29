@@ -16,6 +16,12 @@ public final class BuildingPurpose {
     public static final String FARM = "farm";
     /** Wall pieces and gatehouses: once they close a loop, the ring they make is the village's boundary. */
     public static final String WALL = "wall";
+    /** The Village Well and the Chapel: villagers spend their breaks here, and being near one lifts morale. */
+    public static final String GATHERING = "gathering";
+    /** The squires' workshop - without one, they don't kit out the Warriors. */
+    public static final String SMITHY = "smithy";
+    /** Generates knowledge for the upgrade tree. Only one per village does. */
+    public static final String LIBRARY = "library";
 
     private BuildingPurpose() {
     }

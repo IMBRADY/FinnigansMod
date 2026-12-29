@@ -538,6 +538,25 @@ def wall_corner(id, name, desc, convex):
                     d.set(x, 5, z, CLEAR)
                 elif (x + z) % 2 == 0:
                     d.set(x, 6, z, stone(x, 6, z))
+    # The passage at ground level under the walkway is a one-block arc, which on a grid only joins up
+    # corner to corner - and villagers don't cut corners. Wherever it does, hollow out the wall body
+    # beside it (under the walkway, which stays) so the passage joins edge to edge.
+    def passage(x, z):
+        return 0 <= x < 7 and 0 <= z < 7 and (band(x, z) == walkway or d.get(x, 1, z) is CLEAR)
+    changed = True
+    while changed:
+        changed = False
+        for z in range(7):
+            for x in range(7):
+                if not passage(x, z):
+                    continue
+                for dx, dz in ((1, 1), (1, -1)):
+                    if passage(x + dx, z + dz) and not passage(x + dx, z) and not passage(x, z + dz):
+                        for cx, cz in ((x + dx, z), (x, z + dz)):
+                            if 0 <= cx < 7 and 0 <= cz < 7 and band(cx, cz) == 1:
+                                d.fill(cx, 1, cz, cx, 3, cz, CLEAR)
+                                changed = True
+                                break
     # A lantern on the parapet where the curve is widest, and a torch lighting the walkway.
     for x, z in ((3, 3), (2, 2), (4, 4), (1, 1), (5, 5), (0, 0)):
         if band(x, z) == parapet and (x + z) % 2 == 0:
@@ -597,7 +616,8 @@ designs.append(d)
 # =====================================================================================
 d = Design("village_well", "Village Well", 7, 9, 7,
            "A covered well with the village bell - a gathering point that helps the village grow.",
-           "Civic", "minecraft:bell", 1, 10, foundation="minecraft:cobblestone")
+           "Civic", "minecraft:bell", 1, 10, foundation="minecraft:cobblestone",
+           purpose="gathering", purpose_text="Villagers gather here on their breaks, and spending time nearby lifts the village's morale.")
 d.fill(0, 0, 0, 6, 0, 6, weathered("minecraft:cobblestone", "minecraft:mossy_cobblestone", "minecraft:gravel", 0.2, 0.08, 4))
 d.ring(1, 1, 5, 5, 0, 0, "stone_bricks")
 d.fill(2, 0, 2, 4, 0, 4, "water[level=0]")
@@ -667,7 +687,8 @@ designs.append(d)
 # =====================================================================================
 d = Design("smithy", "Smithy", 11, 11, 8,
            "An open forge with a blast furnace, grindstone and smithing table - brings Armorers and Weaponsmiths.",
-           "Workshops", "minecraft:anvil", 2, 18)
+           "Workshops", "minecraft:anvil", 2, 18,
+           purpose="smithy", purpose_text="The squires' workshop. Armorers, Weaponsmiths, Fletchers and Clerics only kit out the village's Warriors while a Smithy stands, and they work here.")
 X0, X1, Z0, Z1 = 1, 9, 1, 6
 d.fill(X0, 0, Z0, X1, 0, Z1, weathered("minecraft:cobblestone", "minecraft:stone", "minecraft:andesite", 0.15, 0.15, 5))
 d.fill(X0, 1, Z0, X1, 3, Z0, weathered("minecraft:cobblestone", "minecraft:mossy_cobblestone", "minecraft:cobblestone", 0.15, 0, 6))
@@ -705,7 +726,8 @@ designs.append(d)
 # =====================================================================================
 d = Design("library", "Library", 11, 11, 9,
            "A tall reading hall lined with bookshelves, with a lectern for a Librarian.",
-           "Civic", "minecraft:lectern", 2, 20)
+           "Civic", "minecraft:lectern", 2, 20,
+           purpose="library", purpose_text="Generates knowledge for Chief Desk upgrades, faster with Librarians at work in it. Only one Library per village does.")
 X0, X1, Z0, Z1 = 1, 9, 1, 7
 d.fill(X0, 0, Z0, X1, 0, Z1, "stone_bricks")
 d.fill(X0 + 1, 0, Z0 + 1, X1 - 1, 0, Z1 - 1, "dark_oak_planks")
@@ -757,7 +779,8 @@ designs.append(d)
 # =====================================================================================
 d = Design("chapel", "Chapel", 9, 15, 13,
            "A white-walled chapel with stained glass, pews, a belfry and a candle-lit altar - brings a Cleric to heal your Warriors.",
-           "Civic", "minecraft:brewing_stand", 2, 22, foundation="minecraft:stone_bricks")
+           "Civic", "minecraft:brewing_stand", 2, 22, foundation="minecraft:stone_bricks",
+           purpose="gathering", purpose_text="Villagers gather here on their breaks, and spending time nearby lifts the village's morale.")
 X0, X1, Z0, Z1 = 1, 7, 1, 10
 d.fill(X0, 0, Z0, X1, 0, Z1, "stone_bricks")
 d.fill(X0 + 1, 0, Z0 + 1, X1 - 1, 0, Z1 - 1, "polished_andesite")

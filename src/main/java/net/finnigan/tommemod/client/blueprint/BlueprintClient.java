@@ -489,7 +489,7 @@ public final class BlueprintClient {
                 origin = snap.origin();
                 snapped = true;
                 // Stays within a block of the piece it joins; builders fill the ground in under it.
-                y = WallSnapping.fitY(mc.level, bp, rot, origin, snap.origin().getY(), wallGroundGap);
+                y = WallSnapping.fitY(mc.level, bp, rot, origin, snap.joined().piece(), wallGroundGap);
             } else {
                 origin = BlueprintPlanner.originFor(bp, rot, ground, 0);
                 y = WallSnapping.groundY(mc.level, bp, rot, origin, ground.getY());
@@ -610,7 +610,8 @@ public final class BlueprintClient {
             double length = port.facing().getAxis() == Direction.Axis.X ? bp.width(snap.rotation()) : bp.depth(snap.rotation());
             double reach = port.facing().getStepX() * cx + port.facing().getStepZ() * cz;
             if (reach - length / 2.0 >= along) break;
-            int y = WallSnapping.fitY(mc.level, bp, snap.rotation(), snap.origin(), prev.origin().getY() - yOffset, wallGroundGap);
+            int y = WallSnapping.fitY(mc.level, bp, snap.rotation(), snap.origin(),
+                    new WallSnapping.Piece(bp, prev.rotation(), prev.origin().below(yOffset)), wallGroundGap);
             BlockPos at = new BlockPos(snap.origin().getX(), y + yOffset, snap.origin().getZ());
             prev = planPiece(mc, bp, snap.rotation(), at, neighbours);
             neighbours.add(new WallSnapping.Piece(bp, snap.rotation(), at));

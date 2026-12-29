@@ -73,6 +73,27 @@ public final class VillageWalls {
         return new VillageWalls(lowX, lowZ, width, depth, (int) (sumY / centres.size()), inside, new BitSet(), false);
     }
 
+    public int minX() {
+        return minX;
+    }
+
+    public int minZ() {
+        return minZ;
+    }
+
+    public int maxX() {
+        return minX + width - 1;
+    }
+
+    public int maxZ() {
+        return minZ + depth - 1;
+    }
+
+    /** The height the ring was built around. */
+    public int y() {
+        return y;
+    }
+
     public boolean isFromBlueprints() {
         return fromBlueprints;
     }

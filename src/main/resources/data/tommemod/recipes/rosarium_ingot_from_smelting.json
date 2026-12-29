@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": {
+    "item": "tommemod:rosarium_slag"
+  },
+  "result": "tommemod:rosarium_ingot",
+  "experience": 1.0,
+  "cookingtime": 200
+}

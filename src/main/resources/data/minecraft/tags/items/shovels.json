@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "tommemod:bronze_shovel",
+    "tommemod:tyotite_shovel",
+    "tommemod:rosarium_shovel",
+    "tommemod:aziurite_shovel",
+    "tommemod:endite_shovel",
+    "tommemod:valorium_shovel",
+    "tommemod:aretium_shovel",
+    "tommemod:white_rhodinium_shovel",
+    "tommemod:solar_rhodinium_shovel",
+    "tommemod:black_rhodinium_shovel"
+  ]
+}

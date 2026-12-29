@@ -57,6 +57,15 @@ public class ClientSetup { // .MOD file, idk im too lazy to research but it does
                             ? chain.getDynamicLightLevel() : 0,
                     lanternaOrange, false, true);
             DynamicLightManager.registerEntity(ModEntityTypes.LANTERNA_CHAINS.get(), 15, lanternaOrange, false, true);
+            net.finnigan.tommemod.client.renderer.MorvaneRenderers.registerLights();
+            // Pyrrhax: an ember glow from its chest, and firelight down the whole cone while it breathes.
+            DynamicLightManager.registerEntitySources(ModEntityTypes.PYRRHAX.get(),
+                    entity -> entity instanceof net.finnigan.tommemod.entity.custom.Bosses.Pyrrhax.PyrrhaxEntity dragon
+                            && dragon.isBreathingFire() ? 15 : 9,
+                    0xFF8A3D, false, true,
+                    (entity, partialTick) -> entity instanceof net.finnigan.tommemod.entity.custom.Bosses.Pyrrhax.PyrrhaxEntity dragon
+                            ? dragon.getDynamicLightPositions(partialTick)
+                            : java.util.List.of(entity.getPosition(partialTick)));
             ItemProperties.register(ModItems.LANTERNA.get(), new ResourceLocation(TommeMod.MOD_ID, "fired"),
                     (stack, level, entity, seed) -> stack.getOrCreateTag().getBoolean("LanternaFired") ? 1.0F : 0.0F);
             DynamicLightManager.registerItem(Items.TORCH, 14);
@@ -334,6 +343,8 @@ public class ClientSetup { // .MOD file, idk im too lazy to research but it does
             event.registerEntityRenderer(ModEntityTypes.WITHERSPINE_SKULL.get(), WitherspineSkullRenderer::new);
             event.registerEntityRenderer(ModEntityTypes.BOSS_CRAB.get(), BossCrabRenderer::new);
             event.registerEntityRenderer(ModEntityTypes.END_DRAYK.get(), EndDraykRenderer::new);
+            event.registerEntityRenderer(ModEntityTypes.PYRRHAX.get(), net.finnigan.tommemod.client.renderer.PyrrhaxRenderer::new);
+            net.finnigan.tommemod.client.renderer.MorvaneRenderers.register(event);
             event.registerEntityRenderer(ModEntityTypes.CAPYBARA.get(), CapybaraRenderer::new);
             event.registerEntityRenderer(ModEntityTypes.MANTA.get(), MantaRenderer::new);
             event.registerEntityRenderer(ModEntityTypes.TIGER.get(), TigerRenderer::new);

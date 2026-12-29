@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "X X",
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "tommemod:black_rhodinium_ingot"
+    }
+  },
+  "result": {
+    "item": "tommemod:black_rhodinium_chestplate",
+    "count": 1
+  }
+}

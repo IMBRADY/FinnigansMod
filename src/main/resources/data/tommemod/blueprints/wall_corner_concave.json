@@ -11,7 +11,7 @@
   "foundation": "minecraft:stone_bricks",
   "cost": {
     "minecraft:emerald": 3,
-    "minecraft:stone_bricks": 54,
+    "minecraft:stone_bricks": 51,
     "minecraft:torch": 1,
     "minecraft:lantern": 1
   },
@@ -36,8 +36,8 @@
     [
       "~~~~...",
       "~~~..BA",
-      "~~.AABA",
-      "~.AAA~~",
+      "~~..ABA",
+      "~..AA~~",
       "..AA~~~",
       ".AA~~~~",
       ".AA~~~~"
@@ -45,8 +45,8 @@
     [
       "~~~~...",
       "~~~..AB",
-      "~~.AAAA",
-      "~.CAC~~",
+      "~~..AAA",
+      "~..AC~~",
       "..CA~~~",
       ".AA~~~~",
       ".AA~~~~"
@@ -54,8 +54,8 @@
     [
       "~~~~...",
       "~~~..BC",
-      "~~DBBCC",
-      "~.ACA~~",
+      "~~D.BCC",
+      "~..CA~~",
       "..CC~~~",
       ".CA~~~~",
       ".AB~~~~"

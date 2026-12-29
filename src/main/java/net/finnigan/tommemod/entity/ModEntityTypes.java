@@ -7,6 +7,8 @@ import net.finnigan.tommemod.entity.custom.BallistaHelpers.BallistaBoltEntity;
 import net.finnigan.tommemod.entity.custom.ColletisHelpers.ColletisVineEntity;
 import net.finnigan.tommemod.entity.custom.Bosses.BossCrab.BossCrabEntity;
 import net.finnigan.tommemod.entity.custom.EndDrayk.EndDraykEntity;
+import net.finnigan.tommemod.entity.custom.Bosses.Pyrrhax.PyrrhaxEntity;
+import net.finnigan.tommemod.entity.custom.Bosses.Morvane.*;
 import net.finnigan.tommemod.entity.custom.IxeHelpers.IxeBoxEntity;
 import net.finnigan.tommemod.entity.custom.IxeHelpers.IxeProjectileEntity;
 import net.finnigan.tommemod.entity.custom.EndScytheHelpers.EndScytheProjectileEntity;
@@ -44,6 +46,39 @@ public class ModEntityTypes {
                     .sized(3.6f, 2.0f) // hitbox
                     .updateInterval(1)
                     .build("boss_crab"));
+
+    // Pyrrhax, the Ashen Sovereign. The box covers torso and legs; head, neck, wings and tail are
+    // PyrrhaxPart hitboxes. Tracked from far off and updated every tick - it is 40 blocks long and fast.
+    public static final RegistryObject<EntityType<PyrrhaxEntity>> PYRRHAX =
+            ENTITY_TYPES.register("pyrrhax", () -> EntityType.Builder.of(PyrrhaxEntity::new, MobCategory.MONSTER)
+                    .sized(3.8f, 7.0f)
+                    .fireImmune()
+                    .clientTrackingRange(16)
+                    .updateInterval(1)
+                    .build("pyrrhax"));
+
+    // Morvane, the Hollow Regent, and his court. Echoes and chains are transient (noSave).
+    public static final RegistryObject<EntityType<MorvaneEntity>> MORVANE =
+            ENTITY_TYPES.register("morvane", () -> EntityType.Builder.of(MorvaneEntity::new, MobCategory.MONSTER)
+                    .sized(1.6f, 5.2f).clientTrackingRange(10).updateInterval(2).build("morvane"));
+    public static final RegistryObject<EntityType<MorvaneEchoEntity>> MORVANE_ECHO =
+            ENTITY_TYPES.register("morvane_echo", () -> EntityType.Builder.of(MorvaneEchoEntity::new, MobCategory.MISC)
+                    .sized(1.6f, 5.2f).noSave().clientTrackingRange(10).build("morvane_echo"));
+    public static final RegistryObject<EntityType<MorvanePylonEntity>> REGENT_PYLON =
+            ENTITY_TYPES.register("regent_pylon", () -> EntityType.Builder.of(MorvanePylonEntity::new, MobCategory.MISC)
+                    .sized(1.2f, 3.0f).fireImmune().clientTrackingRange(10).build("regent_pylon"));
+    public static final RegistryObject<EntityType<HollowCourtierEntity>> HOLLOW_COURTIER =
+            ENTITY_TYPES.register("hollow_courtier", () -> EntityType.Builder.of(HollowCourtierEntity::new, MobCategory.MONSTER)
+                    .sized(0.8f, 2.2f).clientTrackingRange(8).build("hollow_courtier"));
+    public static final RegistryObject<EntityType<SpiritLanternEntity>> SPIRIT_LANTERN =
+            ENTITY_TYPES.register("spirit_lantern", () -> EntityType.Builder.of(SpiritLanternEntity::new, MobCategory.MISC)
+                    .sized(0.7f, 1.2f).fireImmune().clientTrackingRange(10).build("spirit_lantern"));
+    public static final RegistryObject<EntityType<ShadowChainEntity>> SHADOW_CHAINS =
+            ENTITY_TYPES.register("shadow_chains", () -> EntityType.Builder.<ShadowChainEntity>of(ShadowChainEntity::new, MobCategory.MISC)
+                    .sized(1.6f, 0.9f).noSave().fireImmune().clientTrackingRange(8).build("shadow_chains"));
+    public static final RegistryObject<EntityType<HollowBoltEntity>> HOLLOW_BOLT =
+            ENTITY_TYPES.register("hollow_bolt", () -> EntityType.Builder.<HollowBoltEntity>of(HollowBoltEntity::new, MobCategory.MISC)
+                    .sized(0.5f, 0.5f).clientTrackingRange(6).updateInterval(2).build("hollow_bolt"));
 
     // Segmented flying snake. The .sized() box is a stub the parent never uses for hits - the real
     // hitboxes are the ten EndDraykPart collision boxes it owns. updateInterval(1) matters and stays even

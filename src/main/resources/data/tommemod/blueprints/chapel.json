@@ -2,6 +2,8 @@
   "name": "Chapel",
   "description": "A white-walled chapel with stained glass, pews, a belfry and a candle-lit altar - brings a Cleric to heal your Warriors.",
   "category": "Civic",
+  "purpose": "gathering",
+  "purpose_text": "Villagers gather here on their breaks, and spending time nearby lifts the village's morale.",
   "icon": "minecraft:brewing_stand",
   "builders": 2,
   "foundation": "minecraft:stone_bricks",

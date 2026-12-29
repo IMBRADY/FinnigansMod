@@ -118,23 +118,166 @@ public class VillageWallGameTests {
                 .filter(p -> p.facing() == net.minecraft.core.Direction.EAST).findFirst().orElseThrow();
         WallSnapping.Snap snap = WallSnapping.snap(wall, east);
 
-        int y = WallSnapping.fitY(level, wall, snap.rotation(), snap.origin(), high.getY(), 24);
+        int y = WallSnapping.fitY(level, wall, snap.rotation(), snap.origin(), new WallSnapping.Piece(wall, Rotation.NONE, high), 24);
         if (y != high.getY() - 1) helper.fail("Expected the joined wall one below its neighbour at " + (high.getY() - 1) + ", got " + y);
 
         // Now as if it had been dug three below instead: the ramp climbs three steps over its walkway.
         BlockPos low = new BlockPos(snap.origin().getX(), high.getY() - 3, snap.origin().getZ());
         List<BlueprintPlanner.Placement> ramp = WallSnapping.connectors(wall, snap.rotation(), low,
                 List.of(new WallSnapping.Piece(wall, Rotation.NONE, high)));
-        List<Integer> stairYs = ramp.stream().filter(p -> p.state().is(net.minecraft.world.level.block.Blocks.STONE_BRICK_STAIRS))
-                .map(p -> p.pos().getY()).distinct().sorted().toList();
         int walk = low.getY() + wall.walkway();
+        List<Integer> stairYs = ramp.stream().filter(p -> p.state().is(net.minecraft.world.level.block.Blocks.STONE_BRICK_STAIRS))
+                .map(p -> p.pos().getY()).filter(sy -> sy >= walk).distinct().sorted().toList();
+        List<Integer> groundYs = ramp.stream().filter(p -> p.state().is(net.minecraft.world.level.block.Blocks.STONE_BRICK_STAIRS))
+                .map(p -> p.pos().getY()).filter(sy -> sy < walk).distinct().sorted().toList();
+        if (!groundYs.equals(List.of(low.getY() + 1, low.getY() + 2, low.getY() + 3))) {
+            helper.fail("Ground-level steps at " + groundYs + ", expected three from " + (low.getY() + 1));
+        }
         if (!stairYs.equals(List.of(walk, walk + 1, walk + 2))) helper.fail("Ramp steps at " + stairYs + ", expected " + List.of(walk, walk + 1, walk + 2));
         for (BlueprintPlanner.Placement p : ramp) {
-            if (p.pos().getX() < low.getX() || p.pos().getX() > low.getX() + 8) helper.fail("Ramp block outside the lower wall: " + p.pos());
+            // The walkway ramp is built over the lower wall; only the ground-level steps cut into the higher one.
+            if (p.pos().getY() >= walk && (p.pos().getX() < low.getX() || p.pos().getX() > low.getX() + 8)) {
+                helper.fail("Walkway ramp block outside the lower wall: " + p.pos());
+            }
         }
         if (!WallSnapping.connectors(wall, Rotation.NONE, high, List.of(new WallSnapping.Piece(wall, snap.rotation(), snap.origin().atY(high.getY())))).isEmpty()) {
             helper.fail("Level walls got a ramp");
         }
+        helper.succeed();
+    }
+
+    /**
+     * A villager can walk from one wall's walkway up onto a neighbour's two blocks higher, and along the
+     * passage at the foot of the walls from one to the other - the stairs between them are complete.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void villagerCrossesWallStep(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Blueprint wall = Blueprints.get("stone_wall");
+        BlockPos ground = BlueprintPlanner.groundBelow(level, helper.absolutePos(ARENA_CENTRE));
+        BlockPos a = new BlockPos(helper.absolutePos(new BlockPos(2, 0, 10)).getX(), ground.getY(), helper.absolutePos(new BlockPos(2, 0, 10)).getZ());
+        WallSnapping.WorldPort east = WallSnapping.ports(wall, Rotation.NONE, a).stream()
+                .filter(p -> p.facing() == net.minecraft.core.Direction.EAST).findFirst().orElseThrow();
+        WallSnapping.Snap snap = WallSnapping.snap(wall, east);
+        BlockPos b = snap.origin().above(2);
+        build(level, wall, Rotation.NONE, a, List.of());
+        build(level, wall, snap.rotation(), b, List.of(new WallSnapping.Piece(wall, Rotation.NONE, a)));
+
+        // Up top: from the lower walkway onto the higher one. Rows 0 and 1 are the walkway (south is outside).
+        walkAndArrive(helper, a.offset(5, wall.walkway(), 1), b.offset(4, wall.walkway(), 1), "along the top");
+    }
+
+    /** As above, along the passage at the foot of the walls' inner side. */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void villagerCrossesWallStepAtGround(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Blueprint wall = Blueprints.get("stone_wall");
+        BlockPos ground = BlueprintPlanner.groundBelow(level, helper.absolutePos(ARENA_CENTRE));
+        BlockPos corner = helper.absolutePos(new BlockPos(2, 0, 10));
+        BlockPos a = new BlockPos(corner.getX(), ground.getY(), corner.getZ());
+        WallSnapping.Snap snap = WallSnapping.snap(wall, WallSnapping.ports(wall, Rotation.NONE, a).stream()
+                .filter(p -> p.facing() == net.minecraft.core.Direction.EAST).findFirst().orElseThrow());
+        BlockPos b = snap.origin().above(2);
+        build(level, wall, Rotation.NONE, a, List.of());
+        build(level, wall, snap.rotation(), b, List.of(new WallSnapping.Piece(wall, Rotation.NONE, a)));
+        // The inner side is row 0, north; its ladder is in the middle of each wall, so start and end
+        // between the joint and the ladders.
+        walkAndArrive(helper, a.offset(6, 1, 0), b.offset(2, 1, 0), "along the foot");
+    }
+
+    /** The passage under a curved corner's walkway, and the walkway itself, can be walked end to end. */
+    @GameTest(template = ARENA, timeoutTicks = 600)
+    public static void villagerWalksRoundCorner(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Blueprint corner = Blueprints.get("wall_corner_convex");
+        BlockPos ground = BlueprintPlanner.groundBelow(level, helper.absolutePos(ARENA_CENTRE));
+        BlockPos at = helper.absolutePos(new BlockPos(8, 0, 8));
+        BlockPos o = new BlockPos(at.getX(), ground.getY(), at.getZ());
+        build(level, corner, Rotation.NONE, o, List.of());
+        // Ground passage: from the cell at the south end to the one at the east end (see the design).
+        walkAndArrive(helper, o.offset(2, 1, 6), o.offset(6, 1, 2), "under the corner");
+    }
+
+    private static void build(ServerLevel level, Blueprint bp, Rotation rotation, BlockPos origin, List<WallSnapping.Piece> neighbours) {
+        BlueprintPlanner.Plan plan = BlueprintPlanner.plan(level, bp, rotation, origin, 24);
+        plan = BlueprintPlanner.withExtras(level, plan, WallSnapping.connectors(bp, rotation, origin, neighbours));
+        for (BlueprintPlanner.Placement p : plan.placements()) level.setBlock(p.pos(), p.state(), 2 | 16);
+    }
+
+    /** Puts a villager at {@code from} and sends it to {@code to}; passes once it gets there. */
+    private static void walkAndArrive(GameTestHelper helper, BlockPos from, BlockPos to, String where) {
+        ServerLevel level = helper.getLevel();
+        // Not helper.relativePos: in 1.20.1 it turns the position 180 degrees round the test origin.
+        net.minecraft.world.entity.npc.Villager v = helper.spawn(net.minecraft.world.entity.EntityType.VILLAGER, from.subtract(helper.absolutePos(BlockPos.ZERO)));
+        helper.onEachTick(() -> {
+            if (level.getGameTime() % 10 == 0) {
+                v.getBrain().setMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET,
+                        new net.minecraft.world.entity.ai.memory.WalkTarget(to, 0.6F, 0));
+            }
+        });
+        helper.succeedWhen(() -> {
+            double d = v.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(to));
+            if (d > 1.2) {
+                net.minecraft.world.level.pathfinder.Path path = v.getNavigation().createPath(to, 0);
+                helper.fail("Villager " + where + " stuck at " + v.blockPosition().toShortString() + ", "
+                        + String.format("%.1f", d) + " from " + to.toShortString() + "; path "
+                        + (path == null ? "none" : (path.canReach() ? "reaches" : "falls short at " + path.getTarget().toShortString()))
+                        + "; feet " + level.getBlockState(v.blockPosition()).getBlock().getName().getString()
+                        + ", target " + level.getBlockState(to).getBlock().getName().getString()
+                        + "/" + level.getBlockState(to.below()).getBlock().getName().getString()
+                        + "; on ground " + v.onGround() + ", below " + level.getBlockState(v.blockPosition().below()).getBlock().getName().getString()
+                        + ", head " + level.getBlockState(v.blockPosition().above()).getBlock().getName().getString());
+            }
+            v.discard();
+        });
+    }
+
+    /** A building placed away from the village's path gets a path joining it, with a lamp post. */
+    @GameTest(template = ARENA, timeoutTicks = 20)
+    public static void newBuildingGetsAPath(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos ground = BlueprintPlanner.groundBelow(level, helper.absolutePos(ARENA_CENTRE));
+        // An existing village path along the south edge of the arena.
+        for (int x = 1; x < 23; x++) {
+            BlockPos p = helper.absolutePos(new BlockPos(x, 0, 22));
+            level.setBlock(new BlockPos(p.getX(), ground.getY(), p.getZ()), net.minecraft.world.level.block.Blocks.DIRT_PATH.defaultBlockState(), 2);
+        }
+        Blueprint bp = Blueprints.get("fletcher_stall");
+        BlockPos at = helper.absolutePos(new BlockPos(12, 0, 4));
+        BlockPos origin = BlueprintPlanner.originFor(bp, Rotation.NONE, new BlockPos(at.getX(), ground.getY(), at.getZ()), 0);
+        List<BlueprintPlanner.Placement> route = net.finnigan.tommemod.village.construction.VillagePaths.plan(level, bp, Rotation.NONE, origin);
+        List<BlockPos> paths = route.stream().filter(p -> p.state().is(net.minecraft.world.level.block.Blocks.DIRT_PATH))
+                .map(BlueprintPlanner.Placement::pos).toList();
+        if (paths.isEmpty()) {
+            helper.fail("No path planned");
+            return;
+        }
+        BlockPos last = paths.get(paths.size() - 1);
+        if (!level.getBlockState(last.south()).is(net.minecraft.world.level.block.Blocks.DIRT_PATH)) {
+            helper.fail("Path ends at " + last.toShortString() + ", not beside the existing path");
+        }
+        for (int i = 1; i < paths.size(); i++) {
+            if (paths.get(i).distManhattan(paths.get(i - 1)) > 2) helper.fail("Path has a gap after " + paths.get(i - 1).toShortString());
+        }
+        if (route.stream().noneMatch(p -> p.state().is(net.minecraft.world.level.block.Blocks.LANTERN))) helper.fail("No lamp post on a " + paths.size() + "-block path");
+        helper.succeed();
+    }
+
+    /** Upgrade tree: a node needs the one above it, and the old upgrades' levels count as their nodes. */
+    @GameTest(template = ARENA, timeoutTicks = 20)
+    public static void upgradeTreeOrder(GameTestHelper helper) {
+        VillageManager manager = VillageManager.get(helper.getLevel());
+        UUID village = UUID.randomUUID();
+        var guild = net.finnigan.tommemod.village.VillageUpgradeTree.node(net.finnigan.tommemod.village.VillageUpgradeTree.TRADE_GUILD);
+        var market = net.finnigan.tommemod.village.VillageUpgradeTree.node(net.finnigan.tommemod.village.VillageUpgradeTree.MARKET_DAY);
+        if (net.finnigan.tommemod.village.VillageUpgradeTree.blocker(manager, village, guild) == null) helper.fail("Trade Guild open before Market Day");
+        net.finnigan.tommemod.village.VillageUpgradeTree.grant(manager, village, market);
+        if (net.finnigan.tommemod.village.VillageUpgradeTree.blocker(manager, village, guild) != null) helper.fail("Trade Guild still shut after Market Day");
+        manager.setFarmEfficiencyLevel(village, 1);
+        var farm1 = net.finnigan.tommemod.village.VillageUpgradeTree.node("farm_efficiency_1");
+        if (!net.finnigan.tommemod.village.VillageUpgradeTree.owned(manager, village, farm1)) helper.fail("Farm Efficiency level 1 doesn't count as its node");
+        var placeholder = net.finnigan.tommemod.village.VillageUpgradeTree.node("walls_reinforced");
+        if (net.finnigan.tommemod.village.VillageUpgradeTree.blocker(manager, village, placeholder) == null) helper.fail("A placeholder can be bought");
         helper.succeed();
     }
 

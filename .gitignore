@@ -21,6 +21,7 @@ gradle.properties
 # other
 eclipse
 run
+run-gametest
 graphify-out
 
 # Files from Forge MDK

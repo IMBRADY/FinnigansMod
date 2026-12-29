@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "X X",
+    "X X"
+  ],
+  "key": {
+    "X": {
+      "item": "tommemod:aziurite_ingot"
+    }
+  },
+  "result": {
+    "item": "tommemod:aziurite_leggings",
+    "count": 1
+  }
+}

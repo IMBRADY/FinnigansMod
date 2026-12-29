@@ -11,6 +11,7 @@ import net.finnigan.tommemod.village.blueprint.Blueprints;
 import net.finnigan.tommemod.village.blueprint.WallSnapping;
 import net.finnigan.tommemod.village.buildings.VillageBuildings;
 import net.finnigan.tommemod.village.construction.ConstructionSite;
+import net.finnigan.tommemod.village.construction.VillagePaths;
 import java.util.ArrayList;
 import net.finnigan.tommemod.village.construction.BuilderWorkHandler;
 import net.finnigan.tommemod.village.construction.ConstructionManager;
@@ -117,6 +118,8 @@ public class PlaceBlueprintPacket {
         // The stairs joining this piece's walkway to its neighbours', worked out the same way the
         // client drew them - against every wall piece built or going up, including the rest of a run.
         if (wall) plan = BlueprintPlanner.withExtras(level, plan, WallSnapping.connectors(bp, rotation, origin, wallPieces(level, village)));
+        // Every building but a stretch of wall gets a path to the village's own, with lamp posts.
+        if (plan.valid() && bp.walkway() < 0) plan = BlueprintPlanner.withExtras(level, plan, VillagePaths.plan(level, bp, rotation, origin));
         if (!plan.valid()) {
             player.displayClientMessage(plan.problem().copy().withStyle(ChatFormatting.RED), true);
             return;

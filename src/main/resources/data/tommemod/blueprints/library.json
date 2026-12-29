@@ -2,6 +2,8 @@
   "name": "Library",
   "description": "A tall reading hall lined with bookshelves, with a lectern for a Librarian.",
   "category": "Civic",
+  "purpose": "library",
+  "purpose_text": "Generates knowledge for Chief Desk upgrades, faster with Librarians at work in it. Only one Library per village does.",
   "icon": "minecraft:lectern",
   "builders": 2,
   "foundation": "minecraft:cobblestone",

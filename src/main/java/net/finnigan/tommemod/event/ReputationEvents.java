@@ -81,6 +81,7 @@ public class ReputationEvents {
         Optional<UUID> villageId = VillageManager.get(level).resolveVillage(level, pos);
         if (villageId.isEmpty()) return;
 
+        net.finnigan.tommemod.village.VillageLifeHandler.onReputationChange(level, villageId.get(), delta);
         player.getCapability(ModReputationCapabilities.REPUTATION_HANDLER).ifPresent(handler -> {
             ReputationHandler.ReputationChange change = handler.addReputation(villageId.get(), delta);
             if (change.tierChanged()) {

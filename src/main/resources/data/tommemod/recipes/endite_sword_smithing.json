@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:smithing_transform",
+  "template": {
+    "item": "tommemod:endite_upgrade_smithing_template"
+  },
+  "base": {
+    "item": "minecraft:diamond_sword"
+  },
+  "addition": {
+    "item": "tommemod:endite_ingot"
+  },
+  "result": {
+    "item": "tommemod:endite_sword"
+  }
+}

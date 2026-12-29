@@ -7,6 +7,7 @@ import net.finnigan.tommemod.network.packet.BlueprintModeStatePacket;
 import net.finnigan.tommemod.network.packet.CancelConstructionPacket;
 import net.finnigan.tommemod.network.packet.DemolishBuildingPacket;
 import net.finnigan.tommemod.network.packet.SurveyBuildingsPacket;
+import net.finnigan.tommemod.network.packet.UnlockVillageNodePacket;
 import net.finnigan.tommemod.network.packet.ExitBlueprintModePacket;
 import net.finnigan.tommemod.network.packet.BlueprintStandActionPacket;
 import net.finnigan.tommemod.network.packet.BlueprintStandStatusPacket;
@@ -111,5 +112,7 @@ public class ModNetwork {
                 SurveyBuildingsPacket::encode, SurveyBuildingsPacket::new, SurveyBuildingsPacket::handle);
         CHANNEL.registerMessage(id++, DemolishBuildingPacket.class,
                 DemolishBuildingPacket::encode, DemolishBuildingPacket::new, DemolishBuildingPacket::handle);
+        CHANNEL.registerMessage(id++, UnlockVillageNodePacket.class,
+                UnlockVillageNodePacket::encode, UnlockVillageNodePacket::new, UnlockVillageNodePacket::handle);
     }
 }

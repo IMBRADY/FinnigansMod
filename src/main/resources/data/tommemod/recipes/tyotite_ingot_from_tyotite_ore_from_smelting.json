@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": {
+    "item": "tommemod:tyotite_ore"
+  },
+  "result": "tommemod:tyotite_ingot",
+  "experience": 0.7,
+  "cookingtime": 200
+}

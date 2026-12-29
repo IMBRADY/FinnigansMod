@@ -98,6 +98,9 @@ public class ModConfig {
     public static final ForgeConfigSpec.IntValue OBSERVATORY_MAP_BONUS_BLOCKS;
     public static final ForgeConfigSpec.IntValue FARM_REPLANTS_PER_EMERALD;
     public static final ForgeConfigSpec.IntValue FARMER_WORK_RADIUS_BLOCKS;
+    public static final ForgeConfigSpec.DoubleValue MORALE_PER_REPUTATION;
+    public static final ForgeConfigSpec.DoubleValue MORALE_SKIP_WORK_CHANCE;
+    public static final ForgeConfigSpec.DoubleValue LIBRARY_KNOWLEDGE_PER_MINUTE;
 
     // quality of life
     public static final ForgeConfigSpec.BooleanValue SWING_THROUGH_PLANTS;
@@ -300,6 +303,12 @@ public class ModConfig {
                 .defineInRange("farmReplantsPerEmerald", 4, 1, 1000);
         FARMER_WORK_RADIUS_BLOCKS = builder.comment("How far (blocks) from its composter a Farmer looks for ripe crops to harvest and replant. Farm Plots in the village are always worked")
                 .defineInRange("farmerWorkRadiusBlocks", 24, 4, 96);
+        MORALE_PER_REPUTATION = builder.comment("Morale a village loses per point of reputation a player loses with it (a small fraction - reputation is not what morale mostly runs on)")
+                .defineInRange("moralePerReputation", 0.1, 0.0, 10.0);
+        MORALE_SKIP_WORK_CHANCE = builder.comment("At zero morale, the chance each villager stays home from work that day (it falls to nothing as morale rises to 25)")
+                .defineInRange("moraleSkipWorkChance", 0.5, 0.0, 1.0);
+        LIBRARY_KNOWLEDGE_PER_MINUTE = builder.comment("Knowledge the village's Library produces per minute, multiplied by one plus the Librarians at work in it")
+                .defineInRange("libraryKnowledgePerMinute", 1.0, 0.0, 100.0);
         builder.pop();
 
         builder.push("qualityOfLife");

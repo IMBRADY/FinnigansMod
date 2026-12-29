@@ -72,6 +72,7 @@ public final class WallPerimeter {
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         LAST_PIECES.clear();
+        WallWalkways.clear();
     }
 
     /** Works the village's boundary out again from its standing wall pieces. */

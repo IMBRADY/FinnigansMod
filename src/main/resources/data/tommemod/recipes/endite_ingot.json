@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "tommemod:endite_scrap"
+    },
+    {
+      "item": "tommemod:endite_scrap"
+    },
+    {
+      "item": "tommemod:endite_scrap"
+    },
+    {
+      "item": "tommemod:endite_scrap"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    }
+  ],
+  "result": {
+    "item": "tommemod:endite_ingot",
+    "count": 1
+  }
+}

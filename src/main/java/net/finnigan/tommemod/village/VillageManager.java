@@ -54,6 +54,14 @@ public class VillageManager extends SavedData {
      * (see VillageFunds); the goods themselves are kept here so a rebuilt bank finds them again. */
     private final Map<UUID, Map<Item, Long>> bankByVillage = new HashMap<>();
     private final Map<BlockPos, CacheEntry> resolveCache = new HashMap<>();
+    /** How the village feels, {@link VillageMorale#MIN} to {@link VillageMorale#MAX}. Absent means the default. */
+    private final Map<UUID, Double> moraleByVillage = new HashMap<>();
+    /** Knowledge its Library has produced and the upgrade tree hasn't spent yet. */
+    private final Map<UUID, Long> knowledgeByVillage = new HashMap<>();
+    /** Upgrade tree nodes bought, by id (see VillageUpgradeTree). */
+    private final Map<UUID, Set<String>> nodesByVillage = new HashMap<>();
+    /** The last day the village's trade upgrades paid into its bank. */
+    private final Map<UUID, Long> incomeDayByVillage = new HashMap<>();
 
     private record CacheEntry(Optional<UUID> villageId, long expiresAtTick) {
     }
@@ -362,6 +370,62 @@ public class VillageManager extends SavedData {
         return taken;
     }
 
+    // ---- Morale, knowledge, upgrade tree ----
+
+    public double getMorale(UUID villageId) {
+        return moraleByVillage.getOrDefault(villageId, VillageMorale.DEFAULT);
+    }
+
+    /** Moves morale by {@code delta}, kept within its bounds. */
+    public void addMorale(UUID villageId, double delta) {
+        if (delta == 0) return;
+        double next = Math.max(VillageMorale.MIN, Math.min(VillageMorale.MAX, getMorale(villageId) + delta));
+        moraleByVillage.put(villageId, next);
+        setDirty();
+    }
+
+    public void setMorale(UUID villageId, double morale) {
+        moraleByVillage.put(villageId, Math.max(VillageMorale.MIN, Math.min(VillageMorale.MAX, morale)));
+        setDirty();
+    }
+
+    public long getKnowledge(UUID villageId) {
+        return knowledgeByVillage.getOrDefault(villageId, 0L);
+    }
+
+    public void addKnowledge(UUID villageId, long delta) {
+        knowledgeByVillage.put(villageId, Math.max(0, getKnowledge(villageId) + delta));
+        setDirty();
+    }
+
+    public boolean hasNode(UUID villageId, String nodeId) {
+        Set<String> nodes = nodesByVillage.get(villageId);
+        return nodes != null && nodes.contains(nodeId);
+    }
+
+    public Set<String> getNodes(UUID villageId) {
+        return nodesByVillage.getOrDefault(villageId, Set.of());
+    }
+
+    public void addNode(UUID villageId, String nodeId) {
+        nodesByVillage.computeIfAbsent(villageId, k -> new HashSet<>()).add(nodeId);
+        setDirty();
+    }
+
+    public long getIncomeDay(UUID villageId) {
+        return incomeDayByVillage.getOrDefault(villageId, -1L);
+    }
+
+    public void setIncomeDay(UUID villageId, long day) {
+        incomeDayByVillage.put(villageId, day);
+        setDirty();
+    }
+
+    /** Every village this manager knows of. */
+    public Set<UUID> allVillages() {
+        return new HashSet<>(poiIndex.values());
+    }
+
     public boolean hasWalls(UUID villageId) {
         return wallsByVillage.containsKey(villageId);
     }
@@ -425,6 +489,16 @@ public class VillageManager extends SavedData {
 
             // Two rings that grew into each other are now one village behind two walls. Both are real
             // - they are standing in the world - so the merged village is enclosed by their union.
+            // A merged village feels like the average of the two, knows what both knew, and keeps
+            // every upgrade either had bought.
+            Double discardMorale = moraleByVillage.remove(discard);
+            if (discardMorale != null) moraleByVillage.put(keep, (getMorale(keep) + discardMorale) / 2.0);
+            Long discardKnowledge = knowledgeByVillage.remove(discard);
+            if (discardKnowledge != null) knowledgeByVillage.merge(keep, discardKnowledge, Long::sum);
+            Set<String> discardNodes = nodesByVillage.remove(discard);
+            if (discardNodes != null) nodesByVillage.computeIfAbsent(keep, k -> new HashSet<>()).addAll(discardNodes);
+            incomeDayByVillage.remove(discard);
+
             Map<Item, Long> discardBank = bankByVillage.remove(discard);
             if (discardBank != null) discardBank.forEach((item, count) -> bankDeposit(keep, item, count));
 
@@ -527,6 +601,24 @@ public class VillageManager extends SavedData {
         });
         tag.put("Banks", bankList);
 
+        ListTag civicList = new ListTag();
+        Set<UUID> civic = new HashSet<>(moraleByVillage.keySet());
+        civic.addAll(knowledgeByVillage.keySet());
+        civic.addAll(nodesByVillage.keySet());
+        civic.addAll(incomeDayByVillage.keySet());
+        for (UUID village : civic) {
+            CompoundTag e = new CompoundTag();
+            e.putUUID("Village", village);
+            if (moraleByVillage.containsKey(village)) e.putDouble("Morale", moraleByVillage.get(village));
+            e.putLong("Knowledge", getKnowledge(village));
+            e.putLong("IncomeDay", getIncomeDay(village));
+            ListTag nodes = new ListTag();
+            for (String n : getNodes(village)) nodes.add(net.minecraft.nbt.StringTag.valueOf(n));
+            e.put("Nodes", nodes);
+            civicList.add(e);
+        }
+        tag.put("Civic", civicList);
+
         return tag;
     }
 
@@ -597,6 +689,22 @@ public class VillageManager extends SavedData {
                 if (item != null && item != Items.AIR) bank.put(item, items.getLong(key));
             }
             mgr.bankByVillage.put(e.getUUID("Village"), bank);
+        }
+
+        // Absent from saves before morale and knowledge: every village starts at the defaults.
+        ListTag civicList = tag.getList("Civic", Tag.TAG_COMPOUND);
+        for (int i = 0; i < civicList.size(); i++) {
+            CompoundTag e = civicList.getCompound(i);
+            UUID village = e.getUUID("Village");
+            if (e.contains("Morale")) mgr.moraleByVillage.put(village, e.getDouble("Morale"));
+            if (e.getLong("Knowledge") > 0) mgr.knowledgeByVillage.put(village, e.getLong("Knowledge"));
+            if (e.getLong("IncomeDay") >= 0) mgr.incomeDayByVillage.put(village, e.getLong("IncomeDay"));
+            ListTag nodes = e.getList("Nodes", Tag.TAG_STRING);
+            if (!nodes.isEmpty()) {
+                Set<String> set = new HashSet<>();
+                for (int j = 0; j < nodes.size(); j++) set.add(nodes.getString(j));
+                mgr.nodesByVillage.put(village, set);
+            }
         }
 
         return mgr;

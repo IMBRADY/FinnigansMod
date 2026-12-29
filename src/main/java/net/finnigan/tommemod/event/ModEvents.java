@@ -104,6 +104,12 @@ public class ModEvents {
             event.put(ModEntityTypes.MUSHLING.get(), MushlingEntity.createAttributes().build());
             event.put(ModEntityTypes.BOSS_CRAB.get(), BossCrabEntity.createAttributes().build());
             event.put(ModEntityTypes.END_DRAYK.get(), EndDraykEntity.createAttributes().build());
+            event.put(ModEntityTypes.MORVANE.get(), net.finnigan.tommemod.entity.custom.Bosses.Morvane.MorvaneEntity.createAttributes().build());
+            event.put(ModEntityTypes.MORVANE_ECHO.get(), net.finnigan.tommemod.entity.custom.Bosses.Morvane.MorvaneEchoEntity.createAttributes().build());
+            event.put(ModEntityTypes.REGENT_PYLON.get(), net.finnigan.tommemod.entity.custom.Bosses.Morvane.MorvanePylonEntity.createAttributes().build());
+            event.put(ModEntityTypes.HOLLOW_COURTIER.get(), net.finnigan.tommemod.entity.custom.Bosses.Morvane.HollowCourtierEntity.createAttributes().build());
+            event.put(ModEntityTypes.SPIRIT_LANTERN.get(), net.finnigan.tommemod.entity.custom.Bosses.Morvane.SpiritLanternEntity.createAttributes().build());
+            event.put(ModEntityTypes.PYRRHAX.get(), net.finnigan.tommemod.entity.custom.Bosses.Pyrrhax.PyrrhaxEntity.createAttributes().build());
             event.put(ModEntityTypes.CAPYBARA.get(), CapybaraEntity.createAttributes().build());
             event.put(ModEntityTypes.MANTA.get(), MantaEntity.createAttributes().build());
             event.put(ModEntityTypes.TIGER.get(), TigerEntity.createAttributes().build());

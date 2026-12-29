@@ -108,6 +108,9 @@ minecraft {
         // The gametest system is also enabled by default for other run configs under the /test command.
         gameTestServer {
             property 'forge.enabledGameTestNamespaces', mod_id
+            // Its own directory, so the tests never run in the dev server's world (real terrain:
+            // arenas end up buried under mountains, next to lava) - see runGameTestServer below.
+            workingDirectory project.file('run-gametest')
         }
 
         data {
@@ -117,6 +120,17 @@ minecraft {
             // Specify the modid for data generation, where to output the resulting resource, and where to look for existing resources.
             args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
         }
+    }
+}
+
+// Every game test run starts from a fresh, flat world with no monsters, so nothing a previous run
+// left behind (half-built sites, buildings on record, a village's sagging morale) can leak in, and no
+// arena ends up buried in gravel, beside lava, or with a zombie wandering through.
+tasks.matching { it.name == 'runGameTestServer' }.configureEach {
+    doFirst {
+        delete file('run-gametest/world'), file('run-gametest/gametestworld')
+        file('run-gametest').mkdirs()
+        file('run-gametest/server.properties').text = 'level-type=minecraft\\:flat\ngenerate-structures=false\nspawn-monsters=false\n'
     }
 }
 

@@ -100,6 +100,14 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
     private int[] outlineColumns = new int[0];
     private int[] wallColumns = new int[0];
     private List<BuildingEntry> buildings = new ArrayList<>();
+    private long wealth;
+    private double morale = net.finnigan.tommemod.village.VillageMorale.DEFAULT;
+    private long knowledge;
+    private boolean hasLibrary;
+    private int rangedWarriors;
+    private int meleeWarriors;
+    /** Upgrade tree nodes the village owns - its own, plus the old upgrades' levels as their nodes. */
+    private java.util.Set<String> ownedNodes = new java.util.HashSet<>();
 
     public MonolithBlockEntity(BlockPos pos, BlockState state) {
         this(ModBlockEntities.MONOLITH.get(), pos, state);
@@ -294,6 +302,16 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
 
         ironGolemCount = golems.size();
         activeWarriorCount = warriors.size();
+        rangedWarriors = (int) warriors.stream().filter(WarriorVillagerEntity::isRanged).count();
+        meleeWarriors = warriors.size() - rangedWarriors;
+        wealth = manager.wealth(villageId);
+        morale = manager.getMorale(villageId);
+        knowledge = manager.getKnowledge(villageId);
+        hasLibrary = net.finnigan.tommemod.village.VillageLifeHandler.knowledgeLibrary(level, villageId) != null;
+        ownedNodes = new java.util.HashSet<>();
+        for (var node : net.finnigan.tommemod.village.VillageUpgradeTree.nodes().values()) {
+            if (net.finnigan.tommemod.village.VillageUpgradeTree.owned(manager, villageId, node)) ownedNodes.add(node.id());
+        }
         totalPopulation = villagers.size() + elders.size() + warriors.size();
 
         markers = new ArrayList<>(villagers.size() + golems.size() + elders.size() + warriors.size());
@@ -329,6 +347,34 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
 
     public static int unpackDz(int packed) {
         return (short) (packed & 0xFFFF);
+    }
+
+    public long getWealth() {
+        return wealth;
+    }
+
+    public double getMorale() {
+        return morale;
+    }
+
+    public long getKnowledge() {
+        return knowledge;
+    }
+
+    public boolean hasLibrary() {
+        return hasLibrary;
+    }
+
+    public int getRangedWarriors() {
+        return rangedWarriors;
+    }
+
+    public int getMeleeWarriors() {
+        return meleeWarriors;
+    }
+
+    public boolean ownsNode(String id) {
+        return ownedNodes.contains(id);
     }
 
     public int[] getOutlineColumns() {
@@ -431,6 +477,15 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
         }
         tag.put("PoiPoints", poiList);
         tag.putIntArray("OutlineColumns", outlineColumns);
+        tag.putLong("Wealth", wealth);
+        tag.putDouble("Morale", morale);
+        tag.putLong("Knowledge", knowledge);
+        tag.putBoolean("HasLibrary", hasLibrary);
+        tag.putInt("RangedWarriors", rangedWarriors);
+        tag.putInt("MeleeWarriors", meleeWarriors);
+        ListTag nodeList = new ListTag();
+        for (String n : ownedNodes) nodeList.add(net.minecraft.nbt.StringTag.valueOf(n));
+        tag.put("OwnedNodes", nodeList);
         tag.putIntArray("WallColumns", wallColumns);
 
         ListTag buildingList = new ListTag();
@@ -476,6 +531,15 @@ public class MonolithBlockEntity extends BlockEntity implements MenuProvider {
             poiPoints.add(new PoiPoint(p.getInt("Dx"), p.getInt("Dz")));
         }
         outlineColumns = tag.getIntArray("OutlineColumns");
+        wealth = tag.getLong("Wealth");
+        morale = tag.contains("Morale") ? tag.getDouble("Morale") : net.finnigan.tommemod.village.VillageMorale.DEFAULT;
+        knowledge = tag.getLong("Knowledge");
+        hasLibrary = tag.getBoolean("HasLibrary");
+        rangedWarriors = tag.getInt("RangedWarriors");
+        meleeWarriors = tag.getInt("MeleeWarriors");
+        ownedNodes = new java.util.HashSet<>();
+        ListTag nodeList = tag.getList("OwnedNodes", Tag.TAG_STRING);
+        for (int i = 0; i < nodeList.size(); i++) ownedNodes.add(nodeList.getString(i));
         wallColumns = tag.getIntArray("WallColumns");
 
         buildings = new ArrayList<>();

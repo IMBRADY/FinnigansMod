@@ -10,6 +10,9 @@ import net.finnigan.tommemod.menu.MonolithMenu;
 import net.finnigan.tommemod.network.ModNetwork;
 import net.finnigan.tommemod.network.packet.MonolithUpgradePacket;
 import net.finnigan.tommemod.network.packet.SurveyBuildingsPacket;
+import net.finnigan.tommemod.network.packet.UnlockVillageNodePacket;
+import net.finnigan.tommemod.village.VillageMorale;
+import net.finnigan.tommemod.village.VillageUpgradeTree;
 import net.finnigan.tommemod.village.VillageTier;
 import net.finnigan.tommemod.village.VillageUpgrade;
 import net.minecraft.client.Minecraft;
@@ -26,7 +29,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.material.MapColor;
 
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -69,19 +71,21 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
     private static final float MAX_ZOOM = 3.0F;
     private static final float ZOOM_STEP = 0.2F;
 
-    /** Vertical room each upgrade's three lines of text and its button occupy. Tight enough that
-     * four upgrades fit the panel without scrolling; adding a fifth means adding scrolling. */
-    private static final int UPGRADE_ROW_HEIGHT = 54;
-    /** Button sits under its upgrade's text rather than beside it - an effect line like
-     * "Warriors have 75% more health" is long enough to run underneath a button placed alongside. */
-    private static final int UPGRADE_BUTTON_OFFSET_Y = 34;
-
     private Tab activeTab = Tab.MINIMAP;
     /** The tier the Tier tab is showing; -1 until first opened, when it jumps to the next tier to buy. */
     private int viewedTier = -1;
     private final Button[] tierButtons = new Button[VillageTier.MAX];
     private Button tierUpgradeButton;
-    private final Map<VillageUpgrade, Button> upgradeButtons = new EnumMap<>(VillageUpgrade.class);
+    // Upgrade tree
+    private static final int TREE_NODE = 20;
+    private static final int TREE_GRID_X = 28;
+    private static final int TREE_GRID_Y = 30;
+    private static final int TREE_TOP = 26;
+    private static final int TREE_HEIGHT = 168;
+    private Button treeUnlockButton;
+    @javax.annotation.Nullable
+    private String selectedNode;
+    private int treePanY;
     private Button surveyButton;
     private int buildingScroll;
     private float zoom = 1.0F;
@@ -93,8 +97,8 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
     public MonolithScreen(MonolithMenu menu, Inventory playerInv, Component title) {
         super(menu, playerInv, title);
         this.imageWidth = 240;
-        // Sized by the Upgrades tab, which is the taller of the two: four rows of UPGRADE_ROW_HEIGHT
-        // under a 30px header. The map tab has room to spare inside that.
+        // Tall enough for the upgrade tree with its detail lines under it; the other tabs have room
+        // to spare inside that.
         this.imageHeight = 276;
     }
 
@@ -129,16 +133,9 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
         tierUpgradeButton = this.addRenderableWidget(Button.builder(Component.literal("Upgrade"), b -> onUpgradeClicked(VillageUpgrade.VILLAGE_TIER))
                 .bounds(x + imageWidth - 90, y + imageHeight - 24, 80, 16).build());
 
-        upgradeButtons.clear();
-        int rowY = y + 30;
-        for (VillageUpgrade upgrade : VillageUpgrade.values()) {
-            // The tier has its own tab now.
-            if (upgrade == VillageUpgrade.VILLAGE_TIER) continue;
-            upgradeButtons.put(upgrade, this.addRenderableWidget(
-                    Button.builder(Component.literal("Upgrade"), b -> onUpgradeClicked(upgrade))
-                            .bounds(x + 10, rowY + UPGRADE_BUTTON_OFFSET_Y, 64, 16).build()));
-            rowY += UPGRADE_ROW_HEIGHT;
-        }
+        treeUnlockButton = this.addRenderableWidget(Button.builder(Component.literal("Unlock"), b -> {
+                    if (selectedNode != null) ModNetwork.CHANNEL.sendToServer(new UnlockVillageNodePacket(menu.getBlockEntity().getBlockPos(), selectedNode));
+                }).bounds(x + imageWidth - 70, y + imageHeight - 22, 60, 16).build());
     }
 
     @Override
@@ -160,7 +157,23 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
             buildingScroll = Math.max(0, buildingScroll - (int) Math.signum(delta));
             return true;
         }
+        if (activeTab == Tab.UPGRADES) {
+            treePanY = Mth.clamp(treePanY + (int) Math.signum(delta) * 12, -120, 0);
+            return true;
+        }
         return super.mouseScrolled(mouseX, mouseY, delta);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (activeTab == Tab.UPGRADES && button == 0) {
+            VillageUpgradeTree.Node hit = treeNodeAt(mouseX, mouseY);
+            if (hit != null) {
+                selectedNode = hit.id();
+                return true;
+            }
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     private void onUpgradeClicked(VillageUpgrade upgrade) {
@@ -193,16 +206,10 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
                 && (tierRequired == null || meetsStanding(tierRequired));
         tierUpgradeButton.setMessage(Component.literal("Unlock Tier " + roman(viewedTier)));
 
-        upgradeButtons.forEach((upgrade, button) -> {
-            // Nothing left to buy - or nothing this player is trusted with yet - reads better as no
-            // button at all than as one that does nothing.
-            int level = be.getUpgradeLevel(upgrade);
-            ReputationTier required = upgrade.reputationRequiredFor(level + 1);
-            button.visible = activeTab == Tab.UPGRADES
-                    && be.hasVillage()
-                    && level < upgrade.maxLevel()
-                    && (required == null || meetsStanding(required));
-        });
+        VillageUpgradeTree.Node chosen = selectedNode != null ? VillageUpgradeTree.node(selectedNode) : null;
+        treeUnlockButton.visible = activeTab == Tab.UPGRADES && be.hasVillage() && chosen != null
+                && !chosen.placeholder() && !be.ownsNode(chosen.id());
+        treeUnlockButton.active = chosen != null && parentsOwned(be, chosen) && be.getKnowledge() >= chosen.knowledge();
         surveyButton.visible = activeTab == Tab.BUILDINGS && be.hasVillage();
         super.render(guiGraphics, mouseX, mouseY, partialTick);
 
@@ -219,7 +226,7 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
         switch (activeTab) {
             case MINIMAP -> renderMinimapTab(guiGraphics, be, x, y);
             case TIER -> renderTierTab(guiGraphics, be, x, y);
-            case UPGRADES -> renderUpgradesTab(guiGraphics, be, x, y);
+            case UPGRADES -> renderTreeTab(guiGraphics, be, x, y, mouseX, mouseY);
             case BUILDINGS -> renderBuildingsTab(guiGraphics, be, x, y);
         }
 
@@ -270,13 +277,30 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
         guiGraphics.blit(IRON_GOLEM_FACE, iconX, infoY - 1, 0, 0, 8, 8, 8, 8);
         guiGraphics.drawString(font, "Iron Golems: " + be.getIronGolemCount(), textX, infoY, 0xFFFFFFFF);
         guiGraphics.blit(VILLAGER_FACE, iconX, infoY + 11, 0, 0, 8, 8, 8, 8);
-        guiGraphics.drawString(font, "Active Soldiers: " + be.getActiveWarriorCount(), textX, infoY + 12, 0xFFFFFFFF);
+        guiGraphics.drawString(font, "Warriors: " + be.getActiveWarriorCount() + "  (" + be.getRangedWarriors() + " ranged, "
+                + be.getMeleeWarriors() + " melee)", textX, infoY + 12, 0xFFFFFFFF);
         guiGraphics.blit(VILLAGER_FACE, iconX, infoY + 23, 0, 0, 8, 8, 8, 8);
         guiGraphics.drawString(font, "Total Population: " + be.getTotalPopulation(), textX, infoY + 24, 0xFFFFFFFF);
+        guiGraphics.renderFakeItem(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD), iconX - 4, infoY + 32);
+        guiGraphics.drawString(font, "Wealth: " + be.getWealth() + " emeralds", textX + 4, infoY + 36, 0xFFFFD27F);
+        double morale = be.getMorale();
+        int moraleColor = morale >= 60 ? 0xFF55FF55 : morale > 40 ? 0xFFFFFFFF : morale > VillageMorale.SKIP_WORK_BELOW ? 0xFFFFAA00 : 0xFFFF5555;
+        guiGraphics.drawString(font, "Morale: " + Math.round(morale) + "/100 (" + VillageMorale.describe(morale) + ")",
+                textX + 4, infoY + 48, moraleColor);
+        moraleBar(guiGraphics, x + imageWidth - 70, infoY + 49, 58, morale, moraleColor);
+        guiGraphics.drawString(font, "Knowledge: " + be.getKnowledge() + (be.hasLibrary() ? "" : "  (no Library)"),
+                textX + 4, infoY + 60, be.hasLibrary() ? 0xFF8EC9FF : 0xFF888888);
         if (be.getObservatoryCount() > 0) {
             guiGraphics.drawString(font, "Observatories: " + be.getObservatoryCount() + " (map radius " + be.getMapRadius() + ")",
-                    textX, infoY + 36, 0xFF55FF55);
+                    textX + 4, infoY + 72, 0xFF55FF55);
         }
+    }
+
+    private static void moraleBar(GuiGraphics g, int x, int y, int width, double morale, int color) {
+        g.fill(x, y, x + width, y + 5, 0xFF2A3440);
+        g.fill(x, y, x + (int) Math.round(width * morale / 100.0), y + 5, color);
+        int mid = x + width / 2;
+        g.fill(mid, y - 1, mid + 1, y + 6, 0xFF888888);
     }
 
     /**
@@ -496,8 +520,9 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
                 g.drawString(font, (ok ? "\u2714 " : "\u2716 ") + "Requires " + titleCase(required.name()) + " standing",
                         x + 10, footY, ok ? 0xFF55FF55 : 0xFFFF5555);
             }
-            g.drawString(font, "Cost: " + VillageUpgrade.VILLAGE_TIER.costOfNextLevel(current) + " emeralds",
-                    x + 10, footY + 11, 0xFFFFFFFF);
+            int knowledge = VillageUpgradeTree.knowledgeForTier(tier);
+            g.drawString(font, "Cost: " + VillageUpgrade.VILLAGE_TIER.costOfNextLevel(current) + " emeralds + " + knowledge + " knowledge",
+                    x + 10, footY + 11, be.getKnowledge() >= knowledge ? 0xFFFFFFFF : 0xFFFF5555);
         }
     }
 
@@ -565,35 +590,129 @@ public class MonolithScreen extends AbstractContainerScreen<MonolithMenu> {
 
     // ---- Village Upgrades ----
 
-    private void renderUpgradesTab(GuiGraphics guiGraphics, MonolithBlockEntity be, int x, int y) {
-        int rowY = y;
-        for (VillageUpgrade upgrade : VillageUpgrade.values()) {
-            if (upgrade == VillageUpgrade.VILLAGE_TIER) continue;
-            int level = be.getUpgradeLevel(upgrade);
-            int maxLevel = upgrade.maxLevel();
+    // ---- Upgrade tree ----
 
-            guiGraphics.drawString(font, upgrade.displayName() + ": Lv. " + level + "/" + maxLevel,
-                    x + 10, rowY + 2, 0xFFFFFFFF);
-            guiGraphics.drawString(font, upgrade.effectDescription(level), x + 10, rowY + 13, 0xFFAAAAAA);
+    /**
+     * The village upgrade tree: three branches (Wealth, Military, Buildings), each node opened by the one
+     * above it, bought with knowledge from the Library plus goods. Owned nodes are green, ones that can
+     * be bought next are lit, and the Buildings branch is placeholders for later. Click a node to read
+     * it; scroll to see the bottom of the longer branches.
+     */
+    private void renderTreeTab(GuiGraphics g, MonolithBlockEntity be, int x, int y, int mouseX, int mouseY) {
+        g.drawString(font, "Upgrade Tree", x + 10, y + 2, 0xFFFFD27F);
+        String know = "Knowledge: " + be.getKnowledge();
+        g.drawString(font, know, x + imageWidth - 10 - font.width(know), y + 2, be.hasLibrary() ? 0xFF8EC9FF : 0xFF888888);
 
-            if (level >= maxLevel) {
-                guiGraphics.drawString(font, "Max level reached", x + 10, rowY + 23, 0xFFFFAA00);
-            } else {
-                ReputationTier required = upgrade.reputationRequiredFor(level + 1);
-                // The requirement replaces the price rather than sitting beside it: until it is met
-                // the price is not the thing standing in the way, and there is one line of room.
-                if (required != null && !meetsStanding(required)) {
-                    guiGraphics.drawString(font, "Requires " + titleCase(required.name()) + " standing",
-                            x + 10, rowY + 23, 0xFFFF5555);
-                } else {
-                    guiGraphics.drawString(font,
-                            "Next level: " + upgrade.costOfNextLevel(level) + " " + upgrade.costItemPlural(),
-                            x + 10, rowY + 23, 0xFF55FF55);
-                }
-            }
-
-            rowY += UPGRADE_ROW_HEIGHT;
+        int top = y + 12;
+        int bottom = top + TREE_HEIGHT;
+        g.fill(x + 4, top, x + imageWidth - 4, bottom, 0x40000000);
+        for (VillageUpgradeTree.Branch branch : VillageUpgradeTree.Branch.values()) {
+            int labelX = treeX(branchCentre(branch));
+            g.drawCenteredString(font, branch.title, labelX, top + 3, 0xFFB9A6E0);
         }
+
+        g.enableScissor(x + 4, top + 12, x + imageWidth - 4, bottom);
+        for (VillageUpgradeTree.Node node : VillageUpgradeTree.nodes().values()) {
+            for (String parentId : node.parents()) {
+                VillageUpgradeTree.Node parent = VillageUpgradeTree.node(parentId);
+                if (parent == null) continue;
+                int colour = be.ownsNode(node.id()) ? 0xFF6FBF73 : be.ownsNode(parent.id()) ? 0xFF6E6280 : 0xFF332E3C;
+                int px = treeX(parent.x()), py = treeY(parent.y()) + TREE_NODE / 2;
+                int cx = treeX(node.x()), cy = treeY(node.y()) - TREE_NODE / 2;
+                int midY = (py + cy) / 2;
+                g.fill(px, py, px + 1, midY, colour);
+                g.fill(Math.min(px, cx), midY, Math.max(px, cx) + 1, midY + 1, colour);
+                g.fill(cx, midY, cx + 1, cy, colour);
+            }
+        }
+        VillageUpgradeTree.Node hovered = null;
+        for (VillageUpgradeTree.Node node : VillageUpgradeTree.nodes().values()) {
+            int nx = treeX(node.x()) - TREE_NODE / 2;
+            int ny = treeY(node.y()) - TREE_NODE / 2;
+            boolean owned = be.ownsNode(node.id());
+            boolean open = !owned && !node.placeholder() && parentsOwned(be, node);
+            int fill = owned ? 0xFF20321F : node.placeholder() ? 0xFF1A171E : open ? 0xFF2E2838 : 0xFF241F2C;
+            int edge = owned ? 0xFF6FBF73 : open ? 0xFFB9A6E0 : 0xFF3C3448;
+            if (node.id().equals(selectedNode)) edge = 0xFFFFFFFF;
+            g.fill(nx, ny, nx + TREE_NODE, ny + TREE_NODE, fill);
+            g.renderOutline(nx, ny, TREE_NODE, TREE_NODE, edge);
+            g.renderFakeItem(new net.minecraft.world.item.ItemStack(node.icon()), nx + 2, ny + 2);
+            if (!owned && !open) g.fill(nx + 1, ny + 1, nx + TREE_NODE - 1, ny + TREE_NODE - 1, 0x99100D14);
+            if (mouseX >= nx && mouseX < nx + TREE_NODE && mouseY >= ny && mouseY < ny + TREE_NODE
+                    && mouseY >= top + 12 && mouseY < bottom) {
+                hovered = node;
+            }
+        }
+        g.disableScissor();
+        if (hovered != null) {
+            int lx = treeX(hovered.x()) - font.width(hovered.title()) / 2;
+            int ly = treeY(hovered.y()) - TREE_NODE / 2 - 11;
+            g.fill(lx - 2, ly - 1, lx + font.width(hovered.title()) + 2, ly + 9, 0xF0100D14);
+            g.drawString(font, hovered.title(), lx, ly, 0xFFE8E2F0, false);
+        }
+
+        // What the selected node does and costs.
+        int dy = bottom + 4;
+        VillageUpgradeTree.Node node = selectedNode != null ? VillageUpgradeTree.node(selectedNode) : null;
+        if (node == null) {
+            g.drawString(font, "Click a node to see what it does.", x + 10, dy, 0xFF9A92A8);
+            if (!be.hasLibrary()) g.drawString(font, "Build a Library to produce knowledge.", x + 10, dy + 11, 0xFF9A92A8);
+            return;
+        }
+        boolean owned = be.ownsNode(node.id());
+        g.drawString(font, node.title(), x + 10, dy, owned ? 0xFF6FBF73 : 0xFFE8E2F0);
+        g.drawString(font, font.plainSubstrByWidth(node.description(), imageWidth - 20), x + 10, dy + 11, 0xFF9A92A8);
+        String status;
+        int statusColor;
+        if (owned) {
+            status = "\u2714 Unlocked";
+            statusColor = 0xFF6FBF73;
+        } else if (node.placeholder()) {
+            status = node.costText();
+            statusColor = 0xFF888888;
+        } else if (!parentsOwned(be, node)) {
+            status = "Unlock the node above it first";
+            statusColor = 0xFFFF5555;
+        } else {
+            status = node.costText();
+            statusColor = be.getKnowledge() >= node.knowledge() ? 0xFFFFD27F : 0xFFFF5555;
+        }
+        g.drawString(font, font.plainSubstrByWidth(status, imageWidth - 90), x + 10, dy + 24, statusColor);
+    }
+
+    private static boolean parentsOwned(MonolithBlockEntity be, VillageUpgradeTree.Node node) {
+        for (String parent : node.parents()) if (!be.ownsNode(parent)) return false;
+        return true;
+    }
+
+    private static int branchCentre(VillageUpgradeTree.Branch branch) {
+        return switch (branch) {
+            case WEALTH -> -3;
+            case MILITARY -> 0;
+            case BUILDINGS -> 3;
+        };
+    }
+
+    /** Screen x of a tree column: the columns run -3 to 4, centred in the panel. */
+    private int treeX(int column) {
+        return leftPos + imageWidth / 2 + (int) Math.round((column - 0.5) * TREE_GRID_X);
+    }
+
+    private int treeY(int row) {
+        return topPos + 30 + 12 + TREE_TOP + row * TREE_GRID_Y + treePanY;
+    }
+
+    @javax.annotation.Nullable
+    private VillageUpgradeTree.Node treeNodeAt(double mouseX, double mouseY) {
+        int top = topPos + 30 + 12 + 12;
+        int bottom = topPos + 30 + 12 + TREE_HEIGHT;
+        if (mouseY < top || mouseY >= bottom) return null;
+        for (VillageUpgradeTree.Node node : VillageUpgradeTree.nodes().values()) {
+            int nx = treeX(node.x()) - TREE_NODE / 2;
+            int ny = treeY(node.y()) - TREE_NODE / 2;
+            if (mouseX >= nx && mouseX < nx + TREE_NODE && mouseY >= ny && mouseY < ny + TREE_NODE) return node;
+        }
+        return null;
     }
 
     /**

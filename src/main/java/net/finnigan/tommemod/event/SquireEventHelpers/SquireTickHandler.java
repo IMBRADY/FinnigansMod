@@ -1,5 +1,8 @@
 package net.finnigan.tommemod.event.SquireEventHelpers;
 
+import net.finnigan.tommemod.village.VillageMorale;
+import net.finnigan.tommemod.village.buildings.BuildingPurpose;
+import net.finnigan.tommemod.village.buildings.VillageBuildings;
 import net.finnigan.tommemod.TommeMod;
 import net.finnigan.tommemod.config.ModConfig;
 import net.finnigan.tommemod.entity.custom.WarriorVillagerEntity;
@@ -36,6 +39,8 @@ import java.util.UUID;
  */
 @Mod.EventBusSubscriber(modid = TommeMod.MOD_ID)
 public class SquireTickHandler {
+    // Squires only serve while the village has a standing Smithy, which is where they work
+    // (VillageLifeHandler sends them there during working hours).
 
     private static final Map<UUID, Integer> tickCounters = new HashMap<>();
     /** Last game tick each village's squires were run, so several players in one village share a pass. */
@@ -72,12 +77,16 @@ public class SquireTickHandler {
         VillageRegion region = manager.resolveVillageRegion(level, villageId);
         AABB box = new AABB(region.anchor()).inflate(region.radius());
 
+        // The squires' workshop: without a Smithy standing they have nowhere to work from.
+        if (VillageBuildings.get(level).countStanding(level, villageId, BuildingPurpose.SMITHY) == 0) return;
+
         List<WarriorVillagerEntity> warriors = level.getEntitiesOfClass(WarriorVillagerEntity.class, box,
                 warrior -> warrior.isAlive() && villageId.equals(warrior.reconcileVillageId(level, manager)));
         if (warriors.isEmpty()) return;
 
         List<Villager> squires = level.getEntitiesOfClass(Villager.class, box,
-                villager -> villager.isAlive() && isSquireProfession(villager) && isOnShift(villager));
+                villager -> villager.isAlive() && isSquireProfession(villager) && isOnShift(villager)
+                        && !VillageMorale.isSkippingWork(villager));
         if (squires.isEmpty()) return;
 
         for (Villager squire : squires) {
